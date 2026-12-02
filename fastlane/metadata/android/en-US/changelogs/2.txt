@@ -1,0 +1,7 @@
+Fixes and clearer hints.
+• Wi-Fi: a hint when the password is missing, or when the network name starts or ends with a space
+• Link: a hint when phones would show the code as text instead of opening it
+• Wi-Fi fields now fit narrow phones
+• A contact with only an email or a phone number now shows a name
+• Logos on very short codes stay readable
+• History keeps working after future updates
