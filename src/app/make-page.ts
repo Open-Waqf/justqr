@@ -2,7 +2,15 @@ import {css, html, nothing, type TemplateResult} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
 import {type MessageKey, t} from '../lib/i18n';
 import {DEFAULT_LOOK, effectiveEc, type Look, type LookWarning, lookWarnings} from '../lib/look';
-import {buildPayload, CODE_TYPES, type CodeType, emptyFields, type FieldsByType} from '../lib/payload';
+import {
+    buildPayload,
+    CODE_TYPES,
+    type CodeType,
+    emptyFields,
+    type FieldHint,
+    type FieldsByType,
+    fieldHints,
+} from '../lib/payload';
 import {byteLength, MAX_BYTES, type Matrix, makeMatrix, TooLongError} from '../lib/qr';
 import {toSvg} from '../lib/render';
 import {
@@ -46,6 +54,12 @@ const WARNING: Record<LookWarning, MessageKey> = {
     inverted: 'warn.inverted',
     'no-margin': 'warn.no_margin',
     'logo-large': 'warn.logo_large',
+};
+
+const HINT: Record<FieldHint, MessageKey> = {
+    'link-not-web': 'hint.link_not_web',
+    'wifi-no-password': 'hint.wifi_no_password',
+    'wifi-name-spaces': 'hint.wifi_name_spaces',
 };
 
 const savedMessage = (where: Saved): MessageKey =>
@@ -437,12 +451,19 @@ export class MakePage extends LocalizedElement {
         type: T,
         key: keyof FieldsByType[T] & string,
         label: MessageKey,
-        opts: {kind?: 'url' | 'email' | 'tel' | 'text'; ltr?: boolean; multiline?: boolean} = {},
+        opts: {
+            kind?: 'url' | 'email' | 'tel' | 'text';
+            ltr?: boolean;
+            /** Must be typed exactly (a network name): no capitals or corrections by the keyboard. */
+            exact?: boolean;
+            multiline?: boolean;
+        } = {},
     ): TemplateResult {
         const id = `f-${key}`;
         const value = String(this.fields[type][key] ?? '');
         const onInput = (e: Event) => this.set(type, key, (e.target as HTMLInputElement).value);
         const dir = opts.ltr ? 'ltr' : 'auto';
+        const exact = opts.ltr || opts.exact;
         return html`<label for=${id}>${t(label)}</label>
             ${
                 opts.multiline
@@ -453,8 +474,9 @@ export class MakePage extends LocalizedElement {
                           type=${opts.kind ?? 'text'}
                           dir=${dir}
                           autocomplete="off"
-                          autocapitalize=${opts.ltr ? 'off' : 'sentences'}
-                          spellcheck=${opts.ltr ? 'false' : 'true'}
+                          autocapitalize=${exact ? 'off' : 'sentences'}
+                          autocorrect=${exact ? 'off' : 'on'}
+                          spellcheck=${exact ? 'false' : 'true'}
                           .value=${value}
                           @input=${onInput}
                       />`
@@ -488,23 +510,21 @@ export class MakePage extends LocalizedElement {
                 return this.input('text', 'text', 'field.text', {multiline: true});
             case 'wifi': {
                 const f = this.fields.wifi;
-                return html`${this.input('wifi', 'ssid', 'field.ssid')}
-                    <div class="row2">
-                        <div>${this.input('wifi', 'password', 'field.password', {ltr: true})}</div>
-                        <div>
-                            <label for="f-security">${t('field.security')}</label>
-                            <select
-                                id="f-security"
-                                data-testid="f-security"
-                                .value=${f.security}
-                                @change=${(e: Event) => this.set('wifi', 'security', (e.target as HTMLSelectElement).value)}
-                            >
-                                <option value="WPA">${t('field.security_wpa')}</option>
-                                <option value="WEP">${t('field.security_wep')}</option>
-                                <option value="nopass">${t('field.security_none')}</option>
-                            </select>
-                        </div>
-                    </div>
+                // One field per line: on a narrow phone, two side by side cut the password and
+                // the security names.
+                return html`${this.input('wifi', 'ssid', 'field.ssid', {exact: true})}
+                    ${this.input('wifi', 'password', 'field.password', {ltr: true})}
+                    <label for="f-security">${t('field.security')}</label>
+                    <select
+                        id="f-security"
+                        data-testid="f-security"
+                        .value=${f.security}
+                        @change=${(e: Event) => this.set('wifi', 'security', (e.target as HTMLSelectElement).value)}
+                    >
+                        <option value="WPA">${t('field.security_wpa')}</option>
+                        <option value="WEP">${t('field.security_wep')}</option>
+                        <option value="nopass">${t('field.security_none')}</option>
+                    </select>
                     <label class="check"
                         ><input
                             type="checkbox"
@@ -706,6 +726,9 @@ export class MakePage extends LocalizedElement {
                     : nothing
             }
             <div data-testid="fields">${this.renderFields()}</div>
+            ${fieldHints(this.type, this.fields[this.type] as never).map(
+                (h) => html`<p class="notice" data-testid=${`hint-${h}`}>${t(HINT[h])}</p>`,
+            )}
             <div class="preview" data-testid="preview">${this.renderPreview(p)}</div>
             ${p.kind === 'too-long' ? html`<p class="notice" role="alert" data-testid="too-long">${t('make.too_long')}</p>` : nothing}
             ${

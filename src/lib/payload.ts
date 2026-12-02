@@ -54,8 +54,31 @@ export function normalizeUrl(value: string): string {
     if (!url) return '';
     // A web address without a scheme: "example.com", "menu.example.co.uk/4", "example.org:8080".
     // Checked first, because "example.org:8080" also looks like a scheme followed by ":".
-    if (/^[^\s/:]+\.[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(url)) return `https://${url}`;
+    // The ending may be in any script ("مثال.مصر", "example.рф") or in punycode ("xn--...").
+    if (/^[^\s/:]+\.(\p{L}{2,}|xn--[a-z\d-]+)(:\d+)?([/?#]\S*)?$/iu.test(url)) return `https://${url}`;
     return url;
+}
+
+/** True when phones will offer to open the link: a scheme ("https:", "mailto:"...) and no spaces. */
+export function isOpenableLink(payload: string): boolean {
+    return /^[a-z][a-z\d+.-]*:\S+$/i.test(payload);
+}
+
+/** Things worth telling the user about the fields. Hints only: the code is still made. */
+export type FieldHint = 'link-not-web' | 'wifi-no-password' | 'wifi-name-spaces';
+
+export function fieldHints<T extends CodeType>(type: T, fields: FieldsByType[T]): FieldHint[] {
+    const out: FieldHint[] = [];
+    if (type === 'link') {
+        const payload = buildPayload('link', fields as Fields<'link'>);
+        if (payload && !isOpenableLink(payload)) out.push('link-not-web');
+    }
+    if (type === 'wifi') {
+        const f = fields as Fields<'wifi'>;
+        if (f.ssid && f.security !== 'nopass' && !f.password) out.push('wifi-no-password');
+        if (f.ssid && f.ssid !== f.ssid.trim()) out.push('wifi-name-spaces');
+    }
+    return out;
 }
 
 /** Wi-Fi fields escape \ ; , : and " with a backslash. */
@@ -117,15 +140,17 @@ function vcard(f: Fields<'contact'>): string {
     const first = oneLine(f.firstName);
     const last = oneLine(f.lastName);
     const org = oneLine(f.org);
-    const fullName = [first, last].filter(Boolean).join(' ') || org;
-    if (!fullName && !f.phone.trim() && !f.email.trim()) return '';
+    const phone = cleanPhone(f.phone);
+    const email = oneLine(f.email);
+    // Phones show FN as the contact's name: never leave it empty.
+    const fullName = [first, last].filter(Boolean).join(' ') || org || email || phone;
+    if (!fullName) return '';
     const lines = ['BEGIN:VCARD', 'VERSION:3.0', `N:${escapeVcard(last)};${escapeVcard(first)};;;`];
     lines.push(`FN:${escapeVcard(fullName)}`);
     if (org) lines.push(`ORG:${escapeVcard(org)}`);
     if (f.title.trim()) lines.push(`TITLE:${escapeVcard(oneLine(f.title))}`);
-    const phone = cleanPhone(f.phone);
     if (phone) lines.push(`TEL;TYPE=CELL:${phone}`);
-    if (f.email.trim()) lines.push(`EMAIL:${oneLine(f.email)}`);
+    if (email) lines.push(`EMAIL:${email}`);
     const url = normalizeUrl(oneLine(f.url));
     if (url) lines.push(`URL:${url}`);
     lines.push('END:VCARD');

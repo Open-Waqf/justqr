@@ -55,6 +55,12 @@ const EN_MESSAGES = {
     'make.honest.sms': 'This code holds your message directly.',
     'make.honest.email': 'This code holds your email directly.',
     'make.honest_end': 'It works forever, and nobody can track who scans it.',
+    'hint.link_not_web':
+        'Phones will show this as text, not open it as a link. Check for spaces, or start with https://',
+    'hint.wifi_no_password':
+        'Phones cannot join without the password. Add it, or choose “None” if the network is open.',
+    'hint.wifi_name_spaces':
+        'The network name starts or ends with a space. Phones only join if the name matches exactly.',
     'action.save': 'Save',
     'action.share': 'Share',
     'action.more': 'More options',
@@ -174,6 +180,11 @@ const AR_MESSAGES: Messages = {
     'make.honest.sms': 'هذا الرمز يحمل رسالتك مباشرة.',
     'make.honest.email': 'هذا الرمز يحمل بريدك مباشرة.',
     'make.honest_end': 'يعمل إلى الأبد، ولا يمكن لأحد تتبع من يمسحه.',
+    'hint.link_not_web':
+        'ستعرض الهواتف هذا كنص، ولن تفتحه كرابط. تحقق من المسافات، أو ابدأ بـ \u2066https://\u2069',
+    'hint.wifi_no_password':
+        'لا يمكن للهواتف الاتصال بدون كلمة المرور. أضفها، أو اختر «بدون» إذا كانت الشبكة مفتوحة.',
+    'hint.wifi_name_spaces': 'اسم الشبكة يبدأ أو ينتهي بمسافة. لا تتصل الهواتف إلا إذا تطابق الاسم تمامًا.',
     'action.save': 'حفظ',
     'action.share': 'مشاركة',
     'action.more': 'خيارات أخرى',
@@ -290,6 +301,12 @@ const FR_MESSAGES: Messages = {
     'make.honest.sms': 'Ce code contient votre message directement.',
     'make.honest.email': 'Ce code contient votre e-mail directement.',
     'make.honest_end': 'Il fonctionne pour toujours, et personne ne peut savoir qui le scanne.',
+    'hint.link_not_web':
+        'Les téléphones afficheront ceci comme du texte, sans l’ouvrir comme un lien. Vérifiez les espaces, ou commencez par https://',
+    'hint.wifi_no_password':
+        'Sans le mot de passe, les téléphones ne peuvent pas se connecter. Ajoutez-le, ou choisissez « Aucune » si le réseau est ouvert.',
+    'hint.wifi_name_spaces':
+        'Le nom du réseau commence ou finit par une espace. Les téléphones ne se connectent que si le nom est exactement le même.',
     'action.save': 'Enregistrer',
     'action.share': 'Partager',
     'action.more': 'Plus d’options',
@@ -411,6 +428,12 @@ const ES_MESSAGES: Messages = {
     'make.honest.sms': 'Este código contiene tu mensaje directamente.',
     'make.honest.email': 'Este código contiene tu correo directamente.',
     'make.honest_end': 'Funciona para siempre y nadie puede rastrear quién lo escanea.',
+    'hint.link_not_web':
+        'Los teléfonos mostrarán esto como texto, no lo abrirán como enlace. Revisa los espacios o empieza por https://',
+    'hint.wifi_no_password':
+        'Sin la contraseña, los teléfonos no pueden conectarse. Añádela o elige «Ninguna» si la red es abierta.',
+    'hint.wifi_name_spaces':
+        'El nombre de la red empieza o termina con un espacio. Los teléfonos solo se conectan si el nombre coincide exactamente.',
     'action.save': 'Guardar',
     'action.share': 'Compartir',
     'action.more': 'Más opciones',
@@ -532,6 +555,12 @@ const IT_MESSAGES: Messages = {
     'make.honest.sms': 'Questo codice contiene direttamente il tuo messaggio.',
     'make.honest.email': 'Questo codice contiene direttamente la tua email.',
     'make.honest_end': 'Funziona per sempre e nessuno può sapere chi lo scansiona.',
+    'hint.link_not_web':
+        'I telefoni mostreranno questo come testo, senza aprirlo come link. Controlla gli spazi, o inizia con https://',
+    'hint.wifi_no_password':
+        'Senza la password i telefoni non possono collegarsi. Aggiungila, o scegli «Nessuna» se la rete è aperta.',
+    'hint.wifi_name_spaces':
+        'Il nome della rete inizia o finisce con uno spazio. I telefoni si collegano solo se il nome è identico.',
     'action.save': 'Salva',
     'action.share': 'Condividi',
     'action.more': 'Altre opzioni',

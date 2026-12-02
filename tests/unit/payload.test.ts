@@ -6,6 +6,8 @@ import {
     emptyFields,
     escapeVcard,
     escapeWifi,
+    fieldHints,
+    isOpenableLink,
     normalizeUrl,
 } from '../../src/lib/payload';
 
@@ -26,6 +28,45 @@ describe('link', () => {
     });
     it('is empty when nothing was typed', () => {
         expect(buildPayload('link', {url: '   '})).toBe('');
+    });
+    it('adds https:// to domains in any script and in punycode', () => {
+        expect(normalizeUrl('مثال.مصر')).toBe('https://مثال.مصر');
+        expect(normalizeUrl('пример.рф/меню')).toBe('https://пример.рф/меню');
+        expect(normalizeUrl('example.xn--p1ai')).toBe('https://example.xn--p1ai');
+    });
+    it('knows which links a phone will open', () => {
+        expect(isOpenableLink('https://example.com')).toBe(true);
+        expect(isOpenableLink('mailto:a@b.c')).toBe(true);
+        expect(isOpenableLink('www.example.com/my menu')).toBe(false);
+        expect(isOpenableLink('192.168.1.1')).toBe(false);
+        expect(isOpenableLink('hello')).toBe(false);
+        expect(isOpenableLink('https://example.com/a b')).toBe(false);
+    });
+});
+
+describe('hints', () => {
+    it('a link that phones will show as text', () => {
+        expect(fieldHints('link', {url: 'www.example.com/my menu'})).toEqual(['link-not-web']);
+        expect(fieldHints('link', {url: '192.168.1.1'})).toEqual(['link-not-web']);
+        expect(fieldHints('link', {url: 'example.com/menu'})).toEqual([]);
+        expect(fieldHints('link', {url: ''})).toEqual([]);
+    });
+    it('Wi-Fi with a security type and no password', () => {
+        const wifi = {ssid: 'Cafe', password: '', security: 'WPA' as const, hidden: false};
+        expect(fieldHints('wifi', wifi)).toEqual(['wifi-no-password']);
+        expect(fieldHints('wifi', {...wifi, security: 'WEP'})).toEqual(['wifi-no-password']);
+        expect(fieldHints('wifi', {...wifi, security: 'nopass'})).toEqual([]);
+        expect(fieldHints('wifi', {...wifi, password: 'x'})).toEqual([]);
+        expect(fieldHints('wifi', {...wifi, ssid: ''})).toEqual([]);
+    });
+    it('Wi-Fi name with a space at the start or end', () => {
+        const wifi = {ssid: 'Cafe ', password: 'x', security: 'WPA' as const, hidden: false};
+        expect(fieldHints('wifi', wifi)).toEqual(['wifi-name-spaces']);
+        expect(fieldHints('wifi', {...wifi, ssid: ' Cafe'})).toEqual(['wifi-name-spaces']);
+        expect(fieldHints('wifi', {...wifi, ssid: 'Cafe Guests'})).toEqual([]);
+    });
+    it('other types have no hints', () => {
+        expect(fieldHints('text', {text: 'www.example.com/my menu'})).toEqual([]);
     });
 });
 
@@ -53,6 +94,11 @@ describe('wifi', () => {
 
 describe('contact (vCard 3.0)', () => {
     const base = emptyFields('contact');
+    it('never leaves the name empty: email, then phone, stand in for it', () => {
+        expect(buildPayload('contact', {...base, email: 'a@b.org'})).toContain('\r\nFN:a@b.org\r\n');
+        expect(buildPayload('contact', {...base, phone: '+33 6 12'})).toContain('\r\nFN:+33612\r\n');
+        expect(buildPayload('contact', {...base, phone: 'abc'})).toBe('');
+    });
     it('writes a known good card with CR LF line ends', () => {
         const card = buildPayload('contact', {
             ...base,

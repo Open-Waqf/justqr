@@ -158,3 +158,43 @@ test('tapping a field or a button draws no extra box; the keyboard still gets a 
     });
     expect(ring).toBe('solid');
 });
+
+test('hints: a link phones would show as text, Wi-Fi without password, spaces in the name', async ({
+    page,
+}) => {
+    await openApp(page);
+    await page.getByTestId('f-url').fill('www.example.com/my menu');
+    await expect(page.getByTestId('hint-link-not-web')).toBeVisible();
+    await page.getByTestId('f-url').fill('example.com/menu');
+    await expect(page.getByTestId('hint-link-not-web')).toHaveCount(0);
+    await page.getByTestId('type-wifi').click();
+    await page.getByTestId('f-ssid').fill('Cafe ');
+    await expect(page.getByTestId('hint-wifi-no-password')).toBeVisible();
+    await expect(page.getByTestId('hint-wifi-name-spaces')).toBeVisible();
+    await page.getByTestId('f-security').selectOption('nopass');
+    await expect(page.getByTestId('hint-wifi-no-password')).toHaveCount(0);
+    // A hint never blocks: the code is still there.
+    await expect(preview(page)).toBeVisible();
+});
+
+test('the Wi-Fi name is typed exactly: no capitals or corrections by the keyboard', async ({page}) => {
+    await openApp(page);
+    await page.getByTestId('type-wifi').click();
+    const ssid = page.getByTestId('f-ssid');
+    await expect(ssid).toHaveAttribute('autocapitalize', 'off');
+    await expect(ssid).toHaveAttribute('autocorrect', 'off');
+    await expect(ssid).toHaveAttribute('spellcheck', 'false');
+    // Arabic names still work: the direction follows the text.
+    await expect(ssid).toHaveAttribute('dir', 'auto');
+});
+
+test('Wi-Fi on a narrow phone: password and security use the full width', async ({page}) => {
+    await page.setViewportSize({width: 320, height: 700});
+    await openApp(page);
+    await page.getByTestId('type-wifi').click();
+    const full = (await page.getByTestId('f-ssid').boundingBox())?.width ?? 0;
+    for (const id of ['f-password', 'f-security']) {
+        const w = (await page.getByTestId(id).boundingBox())?.width ?? 0;
+        expect(w, id).toBeGreaterThanOrEqual(full - 1);
+    }
+});
