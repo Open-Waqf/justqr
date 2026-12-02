@@ -9,7 +9,7 @@
 //   shape a record has. Today there is one: 1.
 import {type DBSchema, type IDBPDatabase, openDB} from 'idb';
 import type {Look} from './look';
-import {CODE_TYPES, type CodeType, type Fields, type FieldsByType} from './payload';
+import {CODE_TYPES, type CodeType, emptyFields, type Fields, type FieldsByType} from './payload';
 import type {Ec} from './qr';
 import {LOGO_MAX, LOGO_MIN} from './render';
 
@@ -102,6 +102,25 @@ export function parseLook(raw: unknown): Look | null {
     return {fg: look.fg, bg: look.bg, margin: look.margin, px: look.px, ec: look.ec as Ec, logo};
 }
 
+const SECURITY = new Set(['WPA', 'WEP', 'nopass']);
+
+/**
+ * The fields of one type, rebuilt key by key from the empty ones. A key that is missing (an
+ * older or newer app version) or of the wrong kind is left empty, so drawing never fails.
+ * Only for reading: the stored record itself is not changed.
+ */
+export function parseFields<T extends CodeType>(type: T, raw: unknown): FieldsByType[T] {
+    const out = {...emptyFields(type)} as Record<string, unknown>;
+    const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    for (const key of Object.keys(out)) {
+        const value = r[key];
+        if (typeof value !== typeof out[key]) continue;
+        if (key === 'security' && !SECURITY.has(value as string)) continue;
+        out[key] = value;
+    }
+    return out as FieldsByType[T];
+}
+
 /** The record if it is one this app understands, else null. Never throws. */
 export function parseRecord(raw: unknown): SavedCode | null {
     if (!raw || typeof raw !== 'object') return null;
@@ -120,7 +139,7 @@ export function parseRecord(raw: unknown): SavedCode | null {
         createdAt: r.createdAt,
         updatedAt: r.updatedAt,
         type: r.type,
-        fields: r.fields as Fields,
+        fields: parseFields(r.type, r.fields),
         look,
         payload: r.payload,
     };
@@ -135,7 +154,8 @@ export function parseDraft(raw: unknown): Draft | null {
     for (const type of CODE_TYPES) if (!fields[type] || typeof fields[type] !== 'object') return null;
     const look = parseLook(r.look);
     if (!look) return null;
-    return {schema: 1, savedAt: r.savedAt, type: r.type, fields: fields as Draft['fields'], look};
+    const all = Object.fromEntries(CODE_TYPES.map((t) => [t, parseFields(t, fields[t])])) as Draft['fields'];
+    return {schema: 1, savedAt: r.savedAt, type: r.type, fields: all, look};
 }
 
 /** There is one draft. Writing replaces it whole. Throws when storage is blocked or full. */

@@ -218,3 +218,42 @@ describe('draft', () => {
         expect(parseDraft({...draft, look: {...DEFAULT_LOOK, fg: 'red'}})).toBeNull();
     });
 });
+
+describe('records written by another app version', () => {
+    it('a record missing some fields comes back with those fields empty', async () => {
+        await putRaw({...good, id: 'old', type: 'contact', fields: {firstName: 'Amina', phone: 7}});
+        const {codes, unreadable} = await listCodes();
+        expect(unreadable).toBe(0);
+        expect(codes[0].fields).toEqual({...emptyFields('contact'), firstName: 'Amina'});
+    });
+    it('a missing or wrong field never reaches the drawing code', () => {
+        expect(parseRecord({...good, fields: {}})?.fields).toEqual({url: ''});
+        const wifi = parseRecord({
+            ...good,
+            type: 'wifi',
+            fields: {ssid: 'Home', security: 'WPA4', hidden: 'yes'},
+        });
+        expect(wifi?.fields).toEqual({...emptyFields('wifi'), ssid: 'Home'});
+    });
+    it('the stored record itself is not changed by reading it', async () => {
+        const raw = {...good, id: 'kept', fields: {url: 'a.org', extra: 'from a newer app'}};
+        await putRaw(raw);
+        await listCodes();
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        const db = await new Promise<IDBDatabase>((ok) => {
+            req.onsuccess = () => ok(req.result);
+        });
+        const got = await new Promise((ok) => {
+            const g = db.transaction('codes').objectStore('codes').get('kept');
+            g.onsuccess = () => ok(g.result);
+        });
+        db.close();
+        expect(got).toEqual(raw);
+    });
+    it('a draft with missing fields comes back with those fields empty', () => {
+        const fields = Object.fromEntries(CODE_TYPES.map((t) => [t, {}]));
+        const draft = parseDraft({schema: 1, savedAt: 1, type: 'link', fields, look: DEFAULT_LOOK});
+        expect(draft?.fields.link).toEqual({url: ''});
+        expect(draft?.fields.wifi).toEqual(emptyFields('wifi'));
+    });
+});

@@ -195,3 +195,49 @@ test('History shows a code saved just before it was opened', async ({page}) => {
     await page.getByTestId('btn-history').click();
     await expect(items(page)).toHaveCount(1);
 });
+
+test('a code saved by another app version, with fields missing, is listed and opens', async ({page}) => {
+    await openApp(page);
+    await page.evaluate(
+        () =>
+            new Promise<void>((done, fail) => {
+                const req = indexedDB.open('justqr', 1);
+                req.onupgradeneeded = () =>
+                    req.result
+                        .createObjectStore('codes', {keyPath: 'id'})
+                        .createIndex('updatedAt', 'updatedAt');
+                req.onsuccess = () => {
+                    const tx = req.result.transaction('codes', 'readwrite');
+                    const look = {fg: '#000000', bg: '#ffffff', margin: 4, ec: 'M', px: 1024, logo: null};
+                    const card = 'BEGIN:VCARD\r\nVERSION:3.0\r\nN:B;Amina;;;\r\nFN:Amina B\r\nEND:VCARD';
+                    const base = {schema: 1, createdAt: 1, look};
+                    tx.objectStore('codes').put({
+                        ...base,
+                        id: 'a',
+                        updatedAt: 2,
+                        type: 'link',
+                        fields: {},
+                        payload: 'https://a.org',
+                    });
+                    tx.objectStore('codes').put({
+                        ...base,
+                        id: 'b',
+                        updatedAt: 1,
+                        type: 'contact',
+                        fields: {firstName: 'Amina', lastName: 'B'},
+                        payload: card,
+                    });
+                    tx.oncomplete = () => {
+                        req.result.close();
+                        done();
+                    };
+                    tx.onerror = () => fail(tx.error);
+                };
+            }),
+    );
+    await page.getByTestId('btn-history').click();
+    await expect(items(page)).toHaveCount(2);
+    await page.getByTestId('history-open').nth(1).click();
+    await expect(page.getByTestId('f-firstName')).toHaveValue('Amina');
+    await expect(page.getByTestId('preview-img')).toBeVisible();
+});
