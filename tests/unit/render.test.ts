@@ -60,6 +60,16 @@ describe('logo box', () => {
             expect(Number.isInteger(b.size)).toBe(true);
         }
     });
+    it('is never wider than LOGO_MAX of the code, whatever the code size', () => {
+        for (let size = 21; size <= 177; size += 4) {
+            const grid = {size, version: (size - 17) / 4, data: new Uint8Array(size * size)};
+            for (let r = LOGO_MIN; r <= LOGO_MAX + 1e-9; r += 0.025) {
+                const b = logoBox(grid, r);
+                expect(b.size / size, `size ${size}, logo ${r}`).toBeLessThanOrEqual(LOGO_MAX + 1e-9);
+                expect(b.x * 2 + b.size).toBe(size);
+            }
+        }
+    });
     it('is kept between the limits', () => {
         expect(logoBox(m, 0.9).size).toBe(logoBox(m, LOGO_MAX).size);
         expect(logoBox(m, 0).size).toBe(logoBox(m, LOGO_MIN).size);
@@ -83,11 +93,16 @@ describe('pixels', () => {
 });
 
 // A logo drawn over the code: the worst case is a solid dark shape filling the whole box.
-async function decodesWithLogo(m: Matrix, text: string, ratio: number) {
+async function decodesWithLogo(
+    m: Matrix,
+    text: string,
+    ratio: number,
+    rgb: [number, number, number] = [25, 25, 25],
+) {
     const scale = 5;
     const p = toPixels(m, DEFAULT_STYLE, scale, ratio);
     const r = logoRect(m, DEFAULT_STYLE, scale, ratio);
-    paint(p, r.x, r.y, r.size, [25, 25, 25]);
+    paint(p, r.x, r.y, r.size, rgb);
     const got = await decodeBoth(p);
     expect(got.jsqr, `jsQR, logo ${ratio}`).toBe(text);
     expect(got.zxing, `ZXing, logo ${ratio}`).toBe(text);
@@ -107,4 +122,19 @@ describe('codes with a logo decode at every allowed size (error correction H)', 
             for (const r of sizes) await decodesWithLogo(m, text, r);
         });
     }
+});
+
+describe('the smallest codes with the largest logo', () => {
+    // Found in the December 2026 audit: a short link and a white logo at 30% did not read.
+    it('a very short link with a white or a dark logo decodes', async () => {
+        for (const text of ['https://a.co', 'https://a.co/9', 'https://ab.org']) {
+            const m = makeMatrix(text, 'H');
+            for (const rgb of [
+                [255, 255, 255],
+                [25, 25, 25],
+            ] as [number, number, number][]) {
+                await decodesWithLogo(m, text, LOGO_MAX, rgb);
+            }
+        }
+    });
 });

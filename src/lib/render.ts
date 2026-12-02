@@ -35,9 +35,12 @@ export interface Box {
  */
 export function logoBox(m: Matrix, ratio: number): Box {
     const r = Math.min(Math.max(ratio, LOGO_MIN), LOGO_MAX);
-    let size = Math.round(m.size * r);
+    // Never wider than LOGO_MAX of the code: on the smallest codes, rounding up made the box
+    // 36% wide, and some scanners could not read the code any more.
+    const most = Math.floor(m.size * LOGO_MAX + 1e-9);
+    let size = Math.min(Math.round(m.size * r), most);
     // Same parity as the code, so the box sits exactly in the middle.
-    if ((m.size - size) % 2 !== 0) size += 1;
+    if ((m.size - size) % 2 !== 0) size += size + 1 <= most ? 1 : -1;
     const x = (m.size - size) / 2;
     return {x, y: x, size};
 }
