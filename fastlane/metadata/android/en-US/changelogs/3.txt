@@ -1,0 +1,3 @@
+New:
+• Text under the code: add a line like “Scan for the menu”. It is printed in the saved image, under the code.
+• WhatsApp: a code that opens a chat with your number, with a ready message. A hint shows when the number has no country code.
