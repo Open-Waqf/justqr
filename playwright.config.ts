@@ -3,10 +3,10 @@ import {defineConfig, devices} from '@playwright/test';
 
 // The browser tests always run against the production build (dist/) through `vite preview`.
 // The app is small, so building first costs a few seconds, and this way the code tested is
-// the code shipped, service worker included (Signer's release tested the dev server).
+// the code shipped, service worker included.
 //
 // Tests start their own fresh server on their own port, never one already running
-// (Signer lesson: a server left running for hours served stale code).
+// (a server left running for hours can serve stale code).
 const PORT = 5185;
 
 // Chrome's own background traffic would trip the network guard (tests/e2e/support/test.ts).

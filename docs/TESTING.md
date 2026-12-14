@@ -35,7 +35,7 @@ rule), then delete that test. Done for the network guard and axe on 2026-11-04.
 ## Android
 
 - `tests/e2e/android.spec.ts` runs the app with a fake Android bridge
-  (`tests/e2e/support/native-fake.ts`, from Signer): save to Documents, share, Back button,
+  (`tests/e2e/support/native-fake.ts`): save to Documents, share, Back button,
   system bars, file names that never collide. Fast, runs in `npm run check`.
 - `maestro/android/` flows run on the real phone (`npm run test:android`): save (the script then
   checks a new PNG is in `Documents/Just QR`), the real share sheet, History and Back, the

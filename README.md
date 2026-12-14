@@ -68,7 +68,7 @@ Saved codes go to the phone's `Documents/Just QR` folder.
 
 ## Release
 
-Unlock the Cryptomator vault first (the Android upload key lives there).
+Unlock the encrypted vault that holds the Android upload key first (it is never in the repo).
 
 ```
 npm run release -- --dry-run    # see what would happen, change nothing

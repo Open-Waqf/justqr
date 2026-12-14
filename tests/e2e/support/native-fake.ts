@@ -1,4 +1,4 @@
-// native-fake.ts: run the web app in Playwright as if it were the Android app (from Signer).
+// native-fake.ts: run the web app in Playwright as if it were the Android app.
 //
 // Capacitor talks to Android through a bridge that the Android app injects into the page
 // (`window.androidBridge` and `window.Capacitor.nativePromise`). This file injects a fake

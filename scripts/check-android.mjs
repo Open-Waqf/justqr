@@ -9,7 +9,7 @@
  *   1. permissions: none on Android 11+, except the one AndroidX adds for itself. Storage
  *      access only up to Android 10 (to save into Documents). Never INTERNET, so the app
  *      could not send anything even if a library tried.
- *   2. trackers: no analytics or crash-reporting library inside (scan from Lens).
+ *   2. trackers: no analytics or crash-reporting library inside.
  * GitHub runs it on every push (.github/workflows/ci.yml, job "android").
  */
 import {spawnSync} from 'node:child_process';

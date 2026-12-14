@@ -90,7 +90,7 @@ body {
     -webkit-text-size-adjust: 100%;
 }
 
-/* "hidden" must win over any display rule (Signer lesson). */
+/* "hidden" must win over any display rule. */
 [hidden] {
     /* biome-ignore lint/complexity/noImportantStyles: on purpose, see above */
     display: none !important;

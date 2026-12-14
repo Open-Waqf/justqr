@@ -1,7 +1,5 @@
 // All texts of the app, in every language, in one file.
 // scripts/check-i18n.mjs checks that every language has every text and every text is used.
-// French, Spanish, Italian and Arabic were written with AI help: docs/TRANSLATIONS.md lists
-// what still needs a native speaker's review.
 
 export type Locale = 'en' | 'ar' | 'fr' | 'es' | 'it';
 export const LOCALES: readonly Locale[] = ['en', 'ar', 'fr', 'es', 'it'];

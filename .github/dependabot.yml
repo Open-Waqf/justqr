@@ -15,7 +15,7 @@ updates:
           npm-minor-and-patch:
               update-types: [minor, patch]
       ignore:
-          # TypeScript 7 ships no tsserver, so IntelliJ loses type checking (Signer, Lens).
+          # TypeScript 7 ships no tsserver, so IntelliJ loses type checking.
           - dependency-name: typescript
             update-types: ["version-update:semver-major"]
           # @types/node follows the Node version on GitHub (.nvmrc). Move it with Node.

@@ -12,7 +12,7 @@
  *   5. every key that exists is used in src/ (keys used but not defined are TypeScript errors)
  *
  * Known gaps (a ratchet): scripts/i18n-known-gaps.json lists the gaps that existed when this
- * check was added (Lens, Nov 2026; Just QR starts with none). Those are reported but do not fail. A NEW gap fails, and a
+ * check was added (Just QR starts with none). Those are reported but do not fail. A NEW gap fails, and a
  * listed gap that has been fixed must be removed from the file, so the list only shrinks.
  */
 import fs from 'node:fs';

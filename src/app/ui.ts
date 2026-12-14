@@ -47,7 +47,7 @@ export function nextOf<T>(list: readonly T[], current: T, step: number): T {
 }
 
 /**
- * "hidden" must beat any display rule (Signer lesson). Page-level CSS does not reach into a
+ * "hidden" must beat any display rule. Page-level CSS does not reach into a
  * component's shadow tree, so every component includes this.
  */
 export const hiddenStyles = css`

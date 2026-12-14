@@ -4,7 +4,6 @@
 // the page asks for anything other than the local test server (or data:/blob: URLs).
 // Two signals, because the Content Security Policy (index.html) usually blocks an outside
 // call before any request exists: real requests, and policy violations. Either one fails.
-// (Taken from Lens.)
 import AxeBuilder from '@axe-core/playwright';
 import {test as base, expect, type Page} from '@playwright/test';
 

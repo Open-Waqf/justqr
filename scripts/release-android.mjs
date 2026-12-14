@@ -8,7 +8,7 @@
  *   1. android/keystore.properties (git-ignored): storeFile, storePassword, keyAlias, keyPassword
  *   2. environment variables: JUSTQR_KEYSTORE, JUSTQR_KS_PASS, JUSTQR_KEY_ALIAS [, JUSTQR_KEY_PASS]
  *   3. a prompt in the terminal (written to a temporary keystore.properties, deleted after)
- * The key file itself lives in the Cryptomator vault: unlock the vault first.
+ * The key file itself is kept outside the repo, in an encrypted vault: unlock it first.
  *
  * At the end it checks:
  *   - the bundle is signed with the Open Waqf upload key, so a wrong key is caught here
@@ -16,8 +16,6 @@
  *   - the signed release APK, built from the same code, has no INTERNET and no trackers
  *     (scripts/check-android.mjs; aapt2 cannot read a bundle's manifest, an APK it can).
  * Nothing is uploaded: upload the .aab in Play Console yourself.
- *
- * From Lens (scripts/release-android.mjs).
  */
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
@@ -25,8 +23,8 @@ import path from 'node:path';
 import readline from 'node:readline';
 import {ANDROID, androidEnv, ensureGradlewExecutable, ROOT} from './android-env.mjs';
 
-// The Open Waqf upload key certificate (public, not a secret), shared with Signer, wird and
-// Lens. Just QR is a new app in Play Console: its first upload makes this the upload key.
+// The Open Waqf upload key certificate (public, not a secret), shared by the Open Waqf apps.
+// Just QR is a new app in Play Console: its first upload makes this the upload key.
 // If Play Console ever shows another one (Test and release > App integrity > Upload key
 // certificate), change it here.
 const EXPECTED_UPLOAD_SHA1 = 'BB:7B:A6:CD:E2:16:F1:B0:E1:E4:A2:5B:84:30:73:6B:7B:AF:8A:08';
@@ -110,7 +108,7 @@ async function main() {
         const jks = keystorePathFromProps();
         if (!jks) fail('android/keystore.properties has no storeFile= line.');
         if (!fs.existsSync(jks))
-            fail(`Keystore file not found: ${jks}\n  Unlock your Cryptomator vault, then run again.`);
+            fail(`Keystore file not found: ${jks}\n  Unlock the vault that holds the key, then run again.`);
         console.log('▶ Signing with android/keystore.properties');
     } else {
         let creds;

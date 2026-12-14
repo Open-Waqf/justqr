@@ -10,7 +10,7 @@ export default defineConfig({
     base: './',
     build: {outDir: 'dist', sourcemap: false},
     // Only scan index.html for dependencies. Without this, a cold Vite cache also scans the
-    // web copy that `cap sync` puts in android/ (Signer lesson).
+    // web copy that `cap sync` puts in android/.
     optimizeDeps: {entries: ['index.html']},
     plugins: [
         VitePWA({
@@ -19,8 +19,8 @@ export default defineConfig({
             // what they are typing to a reload.
             registerType: 'prompt',
             filename: 'sw.js',
-            // The manifest comes from here only (no public/manifest.json: in Lens two
-            // sources overwrote each other).
+            // The manifest comes from here only (no public/manifest.json: two
+            // sources would overwrite each other).
             manifestFilename: 'manifest.webmanifest',
             manifest: {
                 name: 'Just QR',

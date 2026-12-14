@@ -41,7 +41,7 @@ export class StorageDeniedError extends Error {
 /**
  * Writes the file to Documents/Just QR/<name>, never over another file. Returns the path.
  * A file with the same name can exist (saved in the same second, or left by an earlier
- * install, which Android 11+ does not let the app replace: Signer lesson). Then the next
+ * install, which Android 11+ does not let the app replace). Then the next
  * free name is used: code-2.png, code-3.png...
  */
 export async function saveToDocuments(name: string, blob: Blob): Promise<string> {

@@ -27,8 +27,6 @@
  * Other options: --notes "text" (skip the editor), --yes (skip the questions),
  * --no-android (skip step 6), --phone-tests (run the phone tests in step 4 without
  * asking; otherwise they are offered when a phone is connected).
- *
- * From Lens (scripts/release.mjs), which came from Signer.
  */
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';

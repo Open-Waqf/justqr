@@ -15,7 +15,7 @@ coverage
 /playwright-report/
 /blob-report/
 
-# Android release signing (the key itself lives in the Cryptomator vault)
+# Android release signing (the key itself is kept outside the repo, in an encrypted vault)
 *.jks
 *.keystore
 android/keystore.properties
