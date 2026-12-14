@@ -113,3 +113,36 @@ test('the menu closes with Escape and gives focus back', async ({page}) => {
     await expect(page.getByTestId('menu')).toHaveCount(0);
     await expect(page.getByTestId('btn-more')).toBeFocused();
 });
+
+test('with a caption, the PNG and the SVG are taller, show the text, and still read back', async ({page}) => {
+    await withCode(page);
+    await page.getByTestId('caption-add').click();
+    await page.getByTestId('f-caption').fill('Scan for the menu\nTable 4');
+    const [png] = await Promise.all([page.waitForEvent('download'), page.getByTestId('btn-save').click()]);
+    const bytes = new Uint8Array(fs.readFileSync(await png.path()));
+    expect(await decodePngFile(bytes)).toEqual({jsqr: LINK, zxing: LINK});
+    const {PNG} = await import('pngjs');
+    const image = PNG.sync.read(Buffer.from(bytes));
+    expect(image.height).toBeGreaterThan(image.width);
+    // The caption area is not empty: some pixels below the code are dark.
+    let dark = 0;
+    for (let y = image.width; y < image.height; y++)
+        for (let x = 0; x < image.width; x++) if (image.data[(y * image.width + x) * 4] < 100) dark++;
+    expect(dark).toBeGreaterThan(100);
+    await page.getByTestId('btn-more').click();
+    const [svg] = await Promise.all([page.waitForEvent('download'), page.getByTestId('menu-svg').click()]);
+    const text = fs.readFileSync(await svg.path(), 'utf8');
+    expect(text).toContain('>Scan for the menu</text>');
+    expect(text).toContain('>Table 4</text>');
+});
+
+test('a caption is kept in History and comes back when the code is opened', async ({page}) => {
+    await withCode(page);
+    await page.getByTestId('caption-add').click();
+    await page.getByTestId('f-caption').fill('Scan for the menu');
+    await Promise.all([page.waitForEvent('download'), page.getByTestId('btn-save').click()]);
+    await page.getByTestId('f-caption').fill('');
+    await page.getByTestId('btn-history').click();
+    await page.getByTestId('history-open').first().click();
+    await expect(page.getByTestId('f-caption')).toHaveValue('Scan for the menu');
+});

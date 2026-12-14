@@ -1,5 +1,6 @@
 import {css, html, nothing, type TemplateResult} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
+import {CAPTION_MAX, type CaptionLayout} from '../lib/caption';
 import {type MessageKey, t} from '../lib/i18n';
 import {DEFAULT_LOOK, effectiveEc, type Look, type LookWarning, lookWarnings} from '../lib/look';
 import {
@@ -33,6 +34,7 @@ import {
     saveSvg,
     share,
 } from './exporter';
+import {captionFor} from './measure';
 import {StorageDeniedError} from './native';
 import './style-panel';
 import {formStyles, LocalizedElement, nextOf, radioStep, typeLabel} from './ui';
@@ -44,6 +46,7 @@ const HONEST: Record<CodeType, MessageKey> = {
     text: 'make.honest.text',
     wifi: 'make.honest.wifi',
     contact: 'make.honest.contact',
+    whatsapp: 'make.honest.whatsapp',
     phone: 'make.honest.phone',
     sms: 'make.honest.sms',
     email: 'make.honest.email',
@@ -60,6 +63,7 @@ const HINT: Record<FieldHint, MessageKey> = {
     'link-not-web': 'hint.link_not_web',
     'wifi-no-password': 'hint.wifi_no_password',
     'wifi-name-spaces': 'hint.wifi_name_spaces',
+    'whatsapp-no-country': 'hint.whatsapp_no_country',
 };
 
 const savedMessage = (where: Saved): MessageKey =>
@@ -71,17 +75,26 @@ const ALMOST_FULL = 0.8;
 export type Preview =
     | {kind: 'empty'}
     | {kind: 'too-long'}
-    | {kind: 'code'; svg: string; almostFull: boolean; payload: string; matrix: Matrix};
+    | {
+          kind: 'code';
+          svg: string;
+          almostFull: boolean;
+          payload: string;
+          matrix: Matrix;
+          caption: CaptionLayout | null;
+      };
 
 /** What the preview shows for a payload. Exported for the export and history features. */
-export function preview(payload: string, look: Look): Preview {
+export function preview(payload: string, look: Look, captionText = ''): Preview {
     if (!payload) return {kind: 'empty'};
     try {
         const ec = effectiveEc(look);
         const m = makeMatrix(payload, ec);
+        const caption = captionFor(m, look.margin, captionText);
         return {
             kind: 'code',
-            svg: toSvg(m, look, 512, look.logo ?? undefined),
+            caption,
+            svg: toSvg(m, look, 512, look.logo ?? undefined, caption),
             almostFull: byteLength(payload) > MAX_BYTES[ec] * ALMOST_FULL,
             payload,
             matrix: m,
@@ -225,6 +238,9 @@ export class MakePage extends LocalizedElement {
             min-height: 96px;
             resize: vertical;
         }
+        textarea.caption {
+            min-height: 0;
+        }
         .restored {
             display: flex;
             align-items: center;
@@ -293,9 +309,13 @@ export class MakePage extends LocalizedElement {
             place-items: center;
             overflow: hidden;
         }
+        /* With a caption the code is taller than wide: the box follows the image. */
+        .preview:has(img) {
+            aspect-ratio: auto;
+        }
         .preview img {
             width: 100%;
-            height: 100%;
+            height: auto;
             display: block;
             image-rendering: pixelated;
         }
@@ -321,6 +341,10 @@ export class MakePage extends LocalizedElement {
         CODE_TYPES.map((k) => [k, emptyFields(k)]),
     ) as AllFields;
     @state() private look: Look = DEFAULT_LOOK;
+    /** Text under the code in the saved image (optional, the same for every type). */
+    @state() private caption = '';
+    /** The caption field is shown on request (or when there is a caption), so the code stays on screen. */
+    @state() private showCaption = false;
     /** Contact shows its rarely used fields only on request, so the code stays on screen. */
     @state() private moreContact = false;
     @state() private menuOpen = false;
@@ -365,14 +389,24 @@ export class MakePage extends LocalizedElement {
     protected updated(changed: Map<PropertyKey, unknown>): void {
         // Anything the user typed or styled is written to the draft a moment later, so even a
         // crash loses almost nothing. Not before the saved draft was read back.
-        if (this.draftReady && (changed.has('type') || changed.has('fields') || changed.has('look'))) {
+        if (
+            this.draftReady &&
+            (changed.has('type') || changed.has('fields') || changed.has('look') || changed.has('caption'))
+        ) {
             clearTimeout(this.draftTimer);
             this.draftTimer = window.setTimeout(() => this.saveDraft(), 800);
         }
     }
 
     private draft(): Draft {
-        return {schema: 1, savedAt: Date.now(), type: this.type, fields: this.fields, look: this.look};
+        return {
+            schema: 1,
+            savedAt: Date.now(),
+            type: this.type,
+            fields: this.fields,
+            look: this.look,
+            caption: this.caption,
+        };
     }
 
     private saveDraft(): void {
@@ -391,6 +425,7 @@ export class MakePage extends LocalizedElement {
             this.type = draft.type;
             this.fields = {...this.fields, ...draft.fields};
             this.look = draft.look;
+            this.caption = draft.caption;
             this.restored = true;
         }
         this.draftReady = true;
@@ -402,6 +437,8 @@ export class MakePage extends LocalizedElement {
         this.type = 'link';
         this.fields = Object.fromEntries(CODE_TYPES.map((k) => [k, emptyFields(k)])) as AllFields;
         this.look = DEFAULT_LOOK;
+        this.caption = '';
+        this.showCaption = false;
         this.moreContact = false;
         clearTimeout(this.draftTimer);
         clearDraft();
@@ -420,6 +457,8 @@ export class MakePage extends LocalizedElement {
         this.type = code.type;
         this.fields = {...this.fields, [code.type]: {...code.fields}};
         this.look = code.look;
+        this.caption = code.caption;
+        this.showCaption = false;
         this.moreContact = false;
         this.menuOpen = false;
     }
@@ -430,7 +469,13 @@ export class MakePage extends LocalizedElement {
     private async remember(): Promise<void> {
         const payload = this.payload;
         if (!payload) return;
-        await rememberCode({type: this.type, fields: this.fields[this.type], look: this.look, payload});
+        await rememberCode({
+            type: this.type,
+            fields: this.fields[this.type],
+            look: this.look,
+            payload,
+            caption: this.caption,
+        });
         // History may already be open (a quick tap after Save): tell it to read again.
         window.dispatchEvent(new CustomEvent('jq-history-changed'));
         if (!this.persisted) {
@@ -502,6 +547,39 @@ export class MakePage extends LocalizedElement {
         </button>`;
     }
 
+    /** The text under the code: a button first, the field once asked for or filled. */
+    private renderCaption(): TemplateResult {
+        if (!this.caption && !this.showCaption) {
+            return html`<button
+                class="more-fields"
+                data-testid="caption-add"
+                @click=${() => {
+                    this.showCaption = true;
+                    this.updateComplete.then(() =>
+                        this.renderRoot.querySelector<HTMLElement>('#f-caption')?.focus(),
+                    );
+                }}
+            >
+                ${t('field.caption_add')}
+            </button>`;
+        }
+        return html`<label for="f-caption">${t('field.caption')}</label>
+            <textarea
+                id="f-caption"
+                data-testid="f-caption"
+                class="caption"
+                rows="2"
+                dir="auto"
+                maxlength=${CAPTION_MAX}
+                aria-describedby="caption-help"
+                .value=${this.caption}
+                @input=${(e: Event) => {
+                    this.caption = (e.target as HTMLTextAreaElement).value;
+                }}
+            ></textarea>
+            <p class="help" id="caption-help">${t('field.caption_help')}</p>`;
+    }
+
     private renderFields(): TemplateResult {
         switch (this.type) {
             case 'link':
@@ -542,6 +620,9 @@ export class MakePage extends LocalizedElement {
                     ${this.input('contact', 'phone', 'field.phone', {kind: 'tel', ltr: true})}
                     ${this.input('contact', 'email', 'field.email', {kind: 'email', ltr: true})}
                     ${this.renderMoreContact()}`;
+            case 'whatsapp':
+                return html`${this.input('whatsapp', 'number', 'field.wa_number', {kind: 'tel', ltr: true})}
+                ${this.input('whatsapp', 'message', 'field.message', {multiline: true})}`;
             case 'phone':
                 return this.input('phone', 'number', 'field.number', {kind: 'tel', ltr: true});
             case 'sms':
@@ -574,6 +655,7 @@ export class MakePage extends LocalizedElement {
             payload: p.payload,
             px: look.px,
             logo: look.logo,
+            caption: p.caption,
         };
     }
 
@@ -697,7 +779,7 @@ export class MakePage extends LocalizedElement {
     }
 
     render() {
-        const p = preview(this.payload, this.look);
+        const p = preview(this.payload, this.look, this.caption);
         const warnings = p.kind === 'code' ? lookWarnings(this.look) : [];
         return html`
             <div class="chips" role="radiogroup" aria-label=${t('make.types')} @keydown=${this.onTypeKey}>
@@ -729,6 +811,7 @@ export class MakePage extends LocalizedElement {
             ${fieldHints(this.type, this.fields[this.type] as never).map(
                 (h) => html`<p class="notice" data-testid=${`hint-${h}`}>${t(HINT[h])}</p>`,
             )}
+
             <div class="preview" data-testid="preview">${this.renderPreview(p)}</div>
             ${p.kind === 'too-long' ? html`<p class="notice" role="alert" data-testid="too-long">${t('make.too_long')}</p>` : nothing}
             ${
@@ -740,6 +823,7 @@ export class MakePage extends LocalizedElement {
             <p class="honest" data-testid="honest-line">
                 ${t(HONEST[this.type])} ${t('make.honest_end')}
             </p>
+            ${this.renderCaption()}
             <jq-style
                 .look=${this.look}
                 @logo-error=${() => this.say('toast.logo_failed')}

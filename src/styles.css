@@ -112,7 +112,8 @@ body {
         padding-top: 2cm;
     }
     #print-area img {
+        /* 8 cm wide; taller when there is a caption under the code. */
         width: 8cm;
-        height: 8cm;
+        height: auto;
     }
 }

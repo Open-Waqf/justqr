@@ -40,6 +40,7 @@ const BANNER = {width: 1024, height: 500};
 const SAMPLES = {
     en: {
         link: 'noorcafe.example/menu',
+        caption: 'Scan for the menu',
         wifi: {ssid: 'Noor Cafe', password: 'mint-tea-2026'},
         contact: {first: 'Jane', last: 'Miller', phone: '+44 20 7946 0123', email: 'jane@noorcafe.example'},
         tagline: 'QR codes that never expire.',
@@ -47,6 +48,7 @@ const SAMPLES = {
     },
     ar: {
         link: 'noorcafe.example/menu',
+        caption: 'امسح الرمز لرؤية القائمة',
         wifi: {ssid: 'مقهى نور', password: 'شاي-نعناع-2026'},
         contact: {first: 'ليلى', last: 'حداد', phone: '+212 5 22 00 11 22', email: 'layla@noorcafe.example'},
         tagline: 'رموز QR لا تنتهي أبدًا.',
@@ -54,6 +56,7 @@ const SAMPLES = {
     },
     fr: {
         link: 'noorcafe.example/menu',
+        caption: 'Scannez pour voir le menu',
         wifi: {ssid: 'Café Noor', password: 'the-menthe-2026'},
         contact: {
             first: 'Camille',
@@ -66,6 +69,7 @@ const SAMPLES = {
     },
     es: {
         link: 'noorcafe.example/menu',
+        caption: 'Escanea para ver la carta',
         wifi: {ssid: 'Café Noor', password: 'te-menta-2026'},
         contact: {first: 'Lucía', last: 'García', phone: '+34 912 34 56 78', email: 'lucia@noorcafe.example'},
         tagline: 'Códigos QR que nunca caducan.',
@@ -73,6 +77,7 @@ const SAMPLES = {
     },
     it: {
         link: 'noorcafe.example/menu',
+        caption: 'Inquadra per vedere il menu',
         wifi: {ssid: 'Caffè Noor', password: 'te-menta-2026'},
         contact: {
             first: 'Giulia',
@@ -168,11 +173,14 @@ async function shot(page, lang, n, name) {
 async function screenshots(browser, url, lang) {
     const s = SAMPLES[lang];
 
-    // 1. A link, with the live code and the honest line: the app's whole promise in one screen.
+    // 1. A link with a caption under it, the live code and the honest line: the app's whole
+    // promise in one screen.
     let page = await openApp(browser, url, lang);
     await field(page, 'url').fill(s.link);
+    await page.getByTestId('caption-add').click();
+    await field(page, 'caption').fill(s.caption);
     await page.getByTestId('preview-img').waitFor();
-    await field(page, 'url').blur();
+    await field(page, 'caption').blur();
     await shot(page, lang, 1, 'link');
 
     // 2. Wi-Fi, in the dark theme.

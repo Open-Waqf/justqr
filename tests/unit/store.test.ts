@@ -31,6 +31,7 @@ const good: SavedCode = {
     fields: {url: 'open-waqf.org'},
     look: DEFAULT_LOOK,
     payload: 'https://open-waqf.org',
+    caption: '',
 };
 
 /** Writes anything, bypassing the app, like an older or newer app version would. */
@@ -187,7 +188,14 @@ describe('store', () => {
 
 describe('draft', () => {
     const fields = Object.fromEntries(CODE_TYPES.map((t) => [t, emptyFields(t)])) as never;
-    const draft = {schema: 1 as const, savedAt: 5, type: 'wifi' as const, fields, look: DEFAULT_LOOK};
+    const draft = {
+        schema: 1 as const,
+        savedAt: 5,
+        type: 'wifi' as const,
+        fields,
+        look: DEFAULT_LOOK,
+        caption: '',
+    };
 
     it('is empty at first, then comes back as written, and can be cleared', () => {
         expect(getDraft()).toBeNull();
@@ -214,7 +222,7 @@ describe('draft', () => {
         expect(parseDraft(draft)).toEqual(draft);
         expect(parseDraft({...draft, schema: 2})).toBeNull();
         expect(parseDraft({...draft, type: 'x'})).toBeNull();
-        expect(parseDraft({...draft, fields: {link: {url: ''}}})).toBeNull();
+        expect(parseDraft({...draft, fields: 'x'})).toBeNull();
         expect(parseDraft({...draft, look: {...DEFAULT_LOOK, fg: 'red'}})).toBeNull();
     });
 });
@@ -255,5 +263,40 @@ describe('records written by another app version', () => {
         const draft = parseDraft({schema: 1, savedAt: 1, type: 'link', fields, look: DEFAULT_LOOK});
         expect(draft?.fields.link).toEqual({url: ''});
         expect(draft?.fields.wifi).toEqual(emptyFields('wifi'));
+    });
+});
+
+describe('0.3.0: WhatsApp and the caption, with data from older versions', () => {
+    it('a draft written before a type existed is kept; the new type starts empty', () => {
+        const old = Object.fromEntries(
+            CODE_TYPES.filter((t) => t !== 'whatsapp' && t !== 'email').map((t) => [t, emptyFields(t)]),
+        );
+        old.link = {url: 'open-waqf.org'};
+        const got = parseDraft({schema: 1, savedAt: 1, type: 'link', fields: old, look: DEFAULT_LOOK});
+        expect(got?.fields.link).toEqual({url: 'open-waqf.org'});
+        expect(got?.fields.whatsapp).toEqual(emptyFields('whatsapp'));
+        expect(got?.fields.email).toEqual(emptyFields('email'));
+        expect(got?.caption).toBe('');
+    });
+    it('a record without a caption reads as no caption; a caption comes back as written', async () => {
+        const {caption: _, ...old} = good;
+        await putRaw(old);
+        await putRaw({...good, id: 'b', updatedAt: 2000, caption: 'Scan for the menu'});
+        const {codes} = await listCodes();
+        expect(codes.map((c) => c.caption)).toEqual(['Scan for the menu', '']);
+        expect(parseRecord({...good, caption: 7})?.caption).toBe('');
+    });
+    it('the same code with another caption is another saved code', async () => {
+        const input = {
+            type: 'link' as const,
+            fields: {url: 'a.org'},
+            look: DEFAULT_LOOK,
+            payload: 'https://a.org',
+        };
+        await rememberCode(input);
+        await rememberCode({...input, caption: ''});
+        await rememberCode({...input, caption: 'Menu'});
+        const {codes} = await listCodes();
+        expect(codes.map((c) => c.caption).sort()).toEqual(['', 'Menu']);
     });
 });

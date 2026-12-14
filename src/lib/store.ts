@@ -34,6 +34,8 @@ export interface SavedCode {
     look: Look;
     /** The text inside the code, so a record can be drawn without rebuilding it. */
     payload: string;
+    /** Text printed under the code in the saved image ('' for none). Older records have none. */
+    caption: string;
 }
 
 /** What the user is typing right now, so a killed app can bring it back. */
@@ -44,6 +46,7 @@ export interface Draft {
     /** The fields of every type, as typed (switching type keeps them). */
     fields: {[T in CodeType]: FieldsByType[T]};
     look: Look;
+    caption: string;
 }
 
 interface Schema extends DBSchema {
@@ -142,6 +145,7 @@ export function parseRecord(raw: unknown): SavedCode | null {
         fields: parseFields(r.type, r.fields),
         look,
         payload: r.payload,
+        caption: typeof r.caption === 'string' ? r.caption : '',
     };
 }
 
@@ -151,11 +155,12 @@ export function parseDraft(raw: unknown): Draft | null {
     if (r.schema !== 1 || typeof r.savedAt !== 'number' || !isType(r.type)) return null;
     const fields = r.fields as Record<string, unknown> | undefined;
     if (!fields || typeof fields !== 'object') return null;
-    for (const type of CODE_TYPES) if (!fields[type] || typeof fields[type] !== 'object') return null;
     const look = parseLook(r.look);
     if (!look) return null;
+    // A type the draft does not have (it was written before that type existed) starts empty.
     const all = Object.fromEntries(CODE_TYPES.map((t) => [t, parseFields(t, fields[t])])) as Draft['fields'];
-    return {schema: 1, savedAt: r.savedAt, type: r.type, fields: all, look};
+    const caption = typeof r.caption === 'string' ? r.caption : '';
+    return {schema: 1, savedAt: r.savedAt, type: r.type, fields: all, look, caption};
 }
 
 /** There is one draft. Writing replaces it whole. Throws when storage is blocked or full. */
@@ -223,9 +228,13 @@ export async function clearCodes(): Promise<void> {
 }
 
 /** Two saved codes are "the same" when the code drawn would be identical. */
-export function sameCode(a: {payload: string; look: Look}, b: {payload: string; look: Look}): boolean {
+export function sameCode(
+    a: {payload: string; look: Look; caption?: string},
+    b: {payload: string; look: Look; caption?: string},
+): boolean {
     return (
         a.payload === b.payload &&
+        (a.caption ?? '') === (b.caption ?? '') &&
         a.look.fg.toLowerCase() === b.look.fg.toLowerCase() &&
         a.look.bg.toLowerCase() === b.look.bg.toLowerCase() &&
         a.look.margin === b.look.margin &&
@@ -246,13 +255,15 @@ export async function rememberCode(input: {
     fields: Fields;
     look: Look;
     payload: string;
+    caption?: string;
 }): Promise<SavedCode> {
     const now = Date.now();
+    const item = {...input, caption: input.caption ?? ''};
     const {codes} = await listCodes();
-    const same = codes.find((c) => sameCode(c, input));
+    const same = codes.find((c) => sameCode(c, item));
     const code: SavedCode = same
-        ? {...same, fields: input.fields, type: input.type, updatedAt: now}
-        : {id: newId(), schema: 1, createdAt: now, updatedAt: now, ...input};
+        ? {...same, fields: item.fields, type: item.type, updatedAt: now}
+        : {id: newId(), schema: 1, createdAt: now, updatedAt: now, ...item};
     await putCode(code);
     return code;
 }

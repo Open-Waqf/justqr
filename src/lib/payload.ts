@@ -5,13 +5,23 @@
 //   text     the text as typed
 //   wifi     WIFI:T:WPA;S:name;P:password;H:true;;   (ZXing format, read by Android and iOS)
 //   contact  vCard 3.0
+//   whatsapp https://wa.me/33612345678?text=...   (WhatsApp's own link)
 //   phone    tel:+33123456789
 //   sms      SMSTO:+33123456789:message
 //   email    mailto:someone@example.org?subject=...&body=...
 // An empty string means "nothing to put in a code yet" (a required field is empty).
 
-export type CodeType = 'link' | 'text' | 'wifi' | 'contact' | 'phone' | 'sms' | 'email';
-export const CODE_TYPES: readonly CodeType[] = ['link', 'text', 'wifi', 'contact', 'phone', 'sms', 'email'];
+export type CodeType = 'link' | 'text' | 'wifi' | 'contact' | 'whatsapp' | 'phone' | 'sms' | 'email';
+export const CODE_TYPES: readonly CodeType[] = [
+    'link',
+    'text',
+    'wifi',
+    'contact',
+    'whatsapp',
+    'phone',
+    'sms',
+    'email',
+];
 
 export type WifiSecurity = 'WPA' | 'WEP' | 'nopass';
 
@@ -28,6 +38,7 @@ export interface FieldsByType {
         title: string;
         url: string;
     };
+    whatsapp: {number: string; message: string};
     phone: {number: string};
     sms: {number: string; message: string};
     email: {to: string; subject: string; body: string};
@@ -41,6 +52,7 @@ export function emptyFields<T extends CodeType>(type: T): FieldsByType[T] {
         text: {text: ''},
         wifi: {ssid: '', password: '', security: 'WPA', hidden: false},
         contact: {firstName: '', lastName: '', phone: '', email: '', org: '', title: '', url: ''},
+        whatsapp: {number: '', message: ''},
         phone: {number: ''},
         sms: {number: '', message: ''},
         email: {to: '', subject: '', body: ''},
@@ -65,7 +77,7 @@ export function isOpenableLink(payload: string): boolean {
 }
 
 /** Things worth telling the user about the fields. Hints only: the code is still made. */
-export type FieldHint = 'link-not-web' | 'wifi-no-password' | 'wifi-name-spaces';
+export type FieldHint = 'link-not-web' | 'wifi-no-password' | 'wifi-name-spaces' | 'whatsapp-no-country';
 
 export function fieldHints<T extends CodeType>(type: T, fields: FieldsByType[T]): FieldHint[] {
     const out: FieldHint[] = [];
@@ -77,6 +89,10 @@ export function fieldHints<T extends CodeType>(type: T, fields: FieldsByType[T])
         const f = fields as Fields<'wifi'>;
         if (f.ssid && f.security !== 'nopass' && !f.password) out.push('wifi-no-password');
         if (f.ssid && f.ssid !== f.ssid.trim()) out.push('wifi-name-spaces');
+    }
+    if (type === 'whatsapp') {
+        const f = fields as Fields<'whatsapp'>;
+        if (waNumber(f.number) && !hasCountryCode(f.number)) out.push('whatsapp-no-country');
     }
     return out;
 }
@@ -99,6 +115,14 @@ export function cleanPhone(value: string): string {
     return value.replace(/[^\d+*#]/g, '');
 }
 
+/** WhatsApp wants the international number as digits only: "+33 6 12" and "0033 6 12" become "33612". */
+export function waNumber(value: string): string {
+    return value.replace(/\D/g, '').replace(/^00/, '');
+}
+
+/** True when the number starts with + or 00, so it carries a country code. */
+const hasCountryCode = (value: string) => /^\s*(\+|00)/.test(value);
+
 const oneLine = (value: string) => value.replace(/[\r\n]+/g, ' ').trim();
 
 export function buildPayload<T extends CodeType>(type: T, fields: FieldsByType[T]): string {
@@ -111,6 +135,12 @@ export function buildPayload<T extends CodeType>(type: T, fields: FieldsByType[T
             return wifi(fields as Fields<'wifi'>);
         case 'contact':
             return vcard(fields as Fields<'contact'>);
+        case 'whatsapp': {
+            const f = fields as Fields<'whatsapp'>;
+            const number = waNumber(f.number);
+            if (!number) return '';
+            return `https://wa.me/${number}${f.message ? `?text=${encodeURIComponent(f.message)}` : ''}`;
+        }
         case 'phone': {
             const number = cleanPhone((fields as Fields<'phone'>).number);
             return number ? `tel:${number}` : '';

@@ -23,6 +23,8 @@ export function labelFor(type: CodeType, fields: Fields, payload: string): strin
             const f = fields as FieldsByType['contact'];
             return trim([f.firstName, f.lastName].filter(Boolean).join(' ') || f.org || f.phone || f.email);
         }
+        case 'whatsapp':
+            return trim((fields as FieldsByType['whatsapp']).number);
         case 'phone':
             return trim((fields as FieldsByType['phone']).number);
         case 'sms':

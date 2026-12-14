@@ -67,3 +67,36 @@ test('the restored notice reads right to left @rtl-only', async ({page}) => {
     await page.reload();
     await expect(page.getByTestId('draft-restored')).toContainText('توقفت');
 });
+
+test('the caption comes back with the draft', async ({page}) => {
+    await openApp(page);
+    await page.getByTestId('f-url').fill('open-waqf.org');
+    await page.getByTestId('caption-add').click();
+    await page.getByTestId('f-caption').fill('Scan for the menu');
+    await page.reload();
+    await expect(page.getByTestId('f-caption')).toHaveValue('Scan for the menu');
+});
+
+test('a draft saved by the previous version (no WhatsApp, no caption) comes back', async ({page}) => {
+    // Written before the app starts, as the previous version left it.
+    await page.addInitScript(() => {
+        const look = {fg: '#000000', bg: '#ffffff', margin: 4, ec: 'M', px: 1024, logo: null};
+        const fields = {
+            link: {url: 'open-waqf.org/old'},
+            text: {text: ''},
+            wifi: {ssid: '', password: '', security: 'WPA', hidden: false},
+            contact: {firstName: '', lastName: '', phone: '', email: '', org: '', title: '', url: ''},
+            phone: {number: ''},
+            sms: {number: '', message: ''},
+            email: {to: '', subject: '', body: ''},
+        };
+        localStorage.setItem(
+            'justqr.draft',
+            JSON.stringify({schema: 1, savedAt: Date.now(), type: 'link', fields, look}),
+        );
+    });
+    await openApp(page);
+    await expect(page.getByTestId('draft-restored')).toBeVisible();
+    await expect(page.getByTestId('f-url')).toHaveValue('open-waqf.org/old');
+    await expect(page.getByTestId('caption-add')).toBeVisible();
+});

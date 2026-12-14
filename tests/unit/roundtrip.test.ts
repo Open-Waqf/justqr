@@ -38,6 +38,7 @@ const cases: [string, CodeType, Fields][] = [
             url: 'open-waqf.org',
         },
     ],
+    ['WhatsApp with a message', 'whatsapp', {number: '+33 6 12 34 56 78', message: 'Salam, table 4 ✅'}],
     ['phone', 'phone', {number: '+33 1 23 45 67 89'}],
     ['SMS', 'sms', {number: '+33600000000', message: 'Table 4: ready ✅'}],
     ['email', 'email', {to: 'hello@open-waqf.org', subject: 'Salam & hello', body: 'Line 1\nسطر 2'}],

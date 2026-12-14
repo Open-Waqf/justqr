@@ -9,6 +9,7 @@ const TYPE_LABEL: Record<CodeType, MessageKey> = {
     text: 'make.type.text',
     wifi: 'make.type.wifi',
     contact: 'make.type.contact',
+    whatsapp: 'make.type.whatsapp',
     phone: 'make.type.phone',
     sms: 'make.type.sms',
     email: 'make.type.email',

@@ -59,6 +59,15 @@ const EN_MESSAGES = {
         'Phones cannot join without the password. Add it, or choose “None” if the network is open.',
     'hint.wifi_name_spaces':
         'The network name starts or ends with a space. Phones only join if the name matches exactly.',
+    'make.type.whatsapp': 'WhatsApp',
+    'field.wa_number': 'Phone number, with the country code',
+    'make.honest.whatsapp': 'This code holds a WhatsApp link directly.',
+    'hint.whatsapp_no_country':
+        'Use the full number with the country code, for example +44 7700 900123. WhatsApp cannot find a number without it.',
+    'field.caption': 'Text under the code (optional)',
+    'field.caption_add': 'Add text under the code',
+    'field.caption_help':
+        'Printed under the code in the saved image. Phones do not read it. Two lines at most.',
     'action.save': 'Save',
     'action.share': 'Share',
     'action.more': 'More options',
@@ -183,6 +192,14 @@ const AR_MESSAGES: Messages = {
     'hint.wifi_no_password':
         'لا يمكن للهواتف الاتصال بدون كلمة المرور. أضفها، أو اختر «بدون» إذا كانت الشبكة مفتوحة.',
     'hint.wifi_name_spaces': 'اسم الشبكة يبدأ أو ينتهي بمسافة. لا تتصل الهواتف إلا إذا تطابق الاسم تمامًا.',
+    'make.type.whatsapp': 'WhatsApp',
+    'field.wa_number': 'رقم الهاتف مع رمز الدولة',
+    'make.honest.whatsapp': 'هذا الرمز يحمل رابط واتساب مباشرة.',
+    'hint.whatsapp_no_country':
+        'اكتب الرقم كاملًا مع رمز الدولة، مثل \u2066+966 50 123 4567\u2069. لا يجد واتساب الرقم بدونه.',
+    'field.caption': 'نص تحت الرمز (اختياري)',
+    'field.caption_add': 'إضافة نص تحت الرمز',
+    'field.caption_help': 'يُطبع تحت الرمز في الصورة المحفوظة. لا تقرؤه الهواتف. سطران على الأكثر.',
     'action.save': 'حفظ',
     'action.share': 'مشاركة',
     'action.more': 'خيارات أخرى',
@@ -305,6 +322,15 @@ const FR_MESSAGES: Messages = {
         'Sans le mot de passe, les téléphones ne peuvent pas se connecter. Ajoutez-le, ou choisissez « Aucune » si le réseau est ouvert.',
     'hint.wifi_name_spaces':
         'Le nom du réseau commence ou finit par une espace. Les téléphones ne se connectent que si le nom est exactement le même.',
+    'make.type.whatsapp': 'WhatsApp',
+    'field.wa_number': 'Numéro de téléphone, avec l’indicatif du pays',
+    'make.honest.whatsapp': 'Ce code contient directement un lien WhatsApp.',
+    'hint.whatsapp_no_country':
+        'Saisissez le numéro complet avec l’indicatif du pays, par exemple +33 6 12 34 56 78. Sans lui, WhatsApp ne trouve pas le numéro.',
+    'field.caption': 'Texte sous le code (facultatif)',
+    'field.caption_add': 'Ajouter un texte sous le code',
+    'field.caption_help':
+        'Imprimé sous le code dans l’image enregistrée. Les téléphones ne le lisent pas. Deux lignes au maximum.',
     'action.save': 'Enregistrer',
     'action.share': 'Partager',
     'action.more': 'Plus d’options',
@@ -432,6 +458,15 @@ const ES_MESSAGES: Messages = {
         'Sin la contraseña, los teléfonos no pueden conectarse. Añádela o elige «Ninguna» si la red es abierta.',
     'hint.wifi_name_spaces':
         'El nombre de la red empieza o termina con un espacio. Los teléfonos solo se conectan si el nombre coincide exactamente.',
+    'make.type.whatsapp': 'WhatsApp',
+    'field.wa_number': 'Número de teléfono, con el prefijo del país',
+    'make.honest.whatsapp': 'Este código contiene directamente un enlace de WhatsApp.',
+    'hint.whatsapp_no_country':
+        'Escribe el número completo con el prefijo del país, por ejemplo +34 612 34 56 78. Sin él, WhatsApp no encuentra el número.',
+    'field.caption': 'Texto bajo el código (opcional)',
+    'field.caption_add': 'Añadir texto bajo el código',
+    'field.caption_help':
+        'Se imprime bajo el código en la imagen guardada. Los teléfonos no lo leen. Dos líneas como máximo.',
     'action.save': 'Guardar',
     'action.share': 'Compartir',
     'action.more': 'Más opciones',
@@ -559,6 +594,15 @@ const IT_MESSAGES: Messages = {
         'Senza la password i telefoni non possono collegarsi. Aggiungila, o scegli «Nessuna» se la rete è aperta.',
     'hint.wifi_name_spaces':
         'Il nome della rete inizia o finisce con uno spazio. I telefoni si collegano solo se il nome è identico.',
+    'make.type.whatsapp': 'WhatsApp',
+    'field.wa_number': 'Numero di telefono, con il prefisso del paese',
+    'make.honest.whatsapp': 'Questo codice contiene direttamente un link WhatsApp.',
+    'hint.whatsapp_no_country':
+        'Scrivi il numero completo con il prefisso del paese, per esempio +39 312 345 6789. Senza, WhatsApp non trova il numero.',
+    'field.caption': 'Testo sotto il codice (facoltativo)',
+    'field.caption_add': 'Aggiungi un testo sotto il codice',
+    'field.caption_help':
+        'Stampato sotto il codice nell’immagine salvata. I telefoni non lo leggono. Al massimo due righe.',
     'action.save': 'Salva',
     'action.share': 'Condividi',
     'action.more': 'Altre opzioni',

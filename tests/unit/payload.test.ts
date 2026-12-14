@@ -9,6 +9,7 @@ import {
     fieldHints,
     isOpenableLink,
     normalizeUrl,
+    waNumber,
 } from '../../src/lib/payload';
 
 describe('link', () => {
@@ -178,5 +179,36 @@ describe('every type', () => {
     });
     it('an unknown type gives nothing', () => {
         expect(buildPayload('nope' as never, {} as never)).toBe('');
+    });
+});
+
+describe('WhatsApp', () => {
+    it('makes a wa.me link with the number as digits only', () => {
+        expect(buildPayload('whatsapp', {number: '+33 6 12 34 56 78', message: ''})).toBe(
+            'https://wa.me/33612345678',
+        );
+        expect(buildPayload('whatsapp', {number: '0033 (6) 12-34', message: ''})).toBe(
+            'https://wa.me/3361234',
+        );
+        expect(waNumber('+966 50 123 4567')).toBe('966501234567');
+    });
+    it('puts the message in the link, encoded', () => {
+        expect(buildPayload('whatsapp', {number: '+33612', message: 'Salam & hello?\nسلام'})).toBe(
+            `https://wa.me/33612?text=${encodeURIComponent('Salam & hello?\nسلام')}`,
+        );
+    });
+    it('is empty without a number', () => {
+        expect(buildPayload('whatsapp', {number: ' + ', message: 'hi'})).toBe('');
+    });
+    it('hints when the number has no country code', () => {
+        expect(fieldHints('whatsapp', {number: '06 12 34 56 78', message: ''})).toEqual([
+            'whatsapp-no-country',
+        ]);
+        expect(fieldHints('whatsapp', {number: '+33 6 12', message: ''})).toEqual([]);
+        expect(fieldHints('whatsapp', {number: '0033 6 12', message: ''})).toEqual([]);
+        expect(fieldHints('whatsapp', {number: '', message: ''})).toEqual([]);
+    });
+    it('phones open it: it is a link', () => {
+        expect(isOpenableLink(buildPayload('whatsapp', {number: '+33612', message: 'a b'}))).toBe(true);
     });
 });

@@ -3,6 +3,7 @@
 // Web: download, Web Share (phones), clipboard, print.
 // Android app: Documents/Just QR, the Android share sheet, text copy, no print (native.ts).
 // The files themselves (pngBlob, svgText) are the same everywhere.
+import {CAPTION_FONT, type CaptionLayout, isRtl} from '../lib/caption';
 import type {CodeType} from '../lib/payload';
 import type {Matrix} from '../lib/qr';
 import {type CodeStyle, type Logo, logoRect, scaleFor, toPixels, toSvg} from '../lib/render';
@@ -17,9 +18,10 @@ export interface ExportCode {
     /** Wanted image width in pixels. */
     px: number;
     logo: Logo | null;
+    /** Text under the code (caption.ts), or null. */
+    caption: CaptionLayout | null;
 }
 
-/** "just-qr-wifi-2026-11-04" */
 /**
  * "just-qr-wifi-2026-11-04-153012": the type, the day and the time to the second, so two codes
  * saved the same day never share a name (one would replace the other).
@@ -32,7 +34,7 @@ export function baseName(type: CodeType, date = new Date()): string {
 }
 
 export function svgText(code: ExportCode): string {
-    return `<?xml version="1.0" encoding="UTF-8"?>\n${toSvg(code.matrix, code.style, code.px, code.logo ?? undefined)}\n`;
+    return `<?xml version="1.0" encoding="UTF-8"?>\n${toSvg(code.matrix, code.style, code.px, code.logo ?? undefined, code.caption)}\n`;
 }
 
 export async function pngBlob(code: ExportCode): Promise<Blob> {
@@ -40,10 +42,22 @@ export async function pngBlob(code: ExportCode): Promise<Blob> {
     const pixels = toPixels(code.matrix, code.style, scale, code.logo?.ratio);
     const canvas = document.createElement('canvas');
     canvas.width = pixels.width;
-    canvas.height = pixels.height;
+    canvas.height = code.caption ? Math.round(code.caption.height * scale) : pixels.height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('No canvas');
     ctx.putImageData(new ImageData(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height), 0, 0);
+    if (code.caption) {
+        const c = code.caption;
+        ctx.fillStyle = code.style.bg;
+        ctx.fillRect(0, pixels.height, canvas.width, canvas.height - pixels.height);
+        ctx.fillStyle = code.style.fg;
+        ctx.font = `600 ${c.fontSize * scale}px ${CAPTION_FONT}`;
+        ctx.textAlign = 'center';
+        c.lines.forEach((line, i) => {
+            ctx.direction = isRtl(line) ? 'rtl' : 'ltr';
+            ctx.fillText(line, canvas.width / 2, (c.firstBaseline + i * c.lineHeight) * scale);
+        });
+    }
     if (code.logo) {
         // The logo keeps its shape and fits inside the square cleared for it.
         const img = await logoImage(code.logo.href);

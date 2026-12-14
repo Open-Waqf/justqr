@@ -198,3 +198,45 @@ test('Wi-Fi on a narrow phone: password and security use the full width', async 
         expect(w, id).toBeGreaterThanOrEqual(full - 1);
     }
 });
+
+test('WhatsApp: the code opens a chat with the number and the message', async ({page}) => {
+    await openApp(page);
+    await page.getByTestId('type-whatsapp').click();
+    await page.getByTestId('f-number').fill('06 12 34 56 78');
+    await expect(page.getByTestId('hint-whatsapp-no-country')).toBeVisible();
+    await page.getByTestId('f-number').fill('+33 6 12 34 56 78');
+    await expect(page.getByTestId('hint-whatsapp-no-country')).toHaveCount(0);
+    await page.getByTestId('f-message').fill('Salam');
+    expect(await readCode(preview(page))).toBe('https://wa.me/33612345678?text=Salam');
+});
+
+test('a caption shows under the code in the preview, and the code still reads', async ({page}) => {
+    await openApp(page);
+    await page.getByTestId('f-url').fill('open-waqf.org/menu');
+    await page.getByTestId('caption-add').click();
+    await page.getByTestId('f-caption').fill('Scan for the menu');
+    await expect(preview(page)).toHaveAttribute('src', /Scan%20for%20the%20menu/);
+    // The whole image is on screen, caption included: taller than wide, and not cut by its box.
+    const img = (await preview(page).boundingBox())!;
+    const box = (await page.getByTestId('preview').boundingBox())!;
+    expect(img.height).toBeGreaterThan(img.width * 1.1);
+    expect(box.height).toBeGreaterThanOrEqual(img.height);
+    expect(await readCode(preview(page))).toBe('https://open-waqf.org/menu');
+    await expect(page.getByTestId('f-caption')).toHaveAttribute('maxlength', '80');
+});
+
+test('for every type, the code area is on screen without scrolling; the caption waits for a tap', async ({
+    page,
+}) => {
+    await openApp(page);
+    // At least the top half of the code shows above the Save bar, with nothing typed yet.
+    const bar = (await page.getByTestId('btn-save').boundingBox())!.y;
+    for (const type of ['link', 'text', 'wifi', 'contact', 'whatsapp', 'phone', 'sms', 'email']) {
+        await page.getByTestId(`type-${type}`).click();
+        const box = (await page.getByTestId('preview').boundingBox())!;
+        expect(box.y + box.width / 2, `${type}: code hidden behind the Save bar`).toBeLessThan(bar);
+    }
+    await expect(page.getByTestId('f-caption')).toHaveCount(0);
+    await page.getByTestId('caption-add').click();
+    await expect(page.getByTestId('f-caption')).toBeFocused();
+});

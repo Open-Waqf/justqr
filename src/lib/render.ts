@@ -2,6 +2,7 @@
 //   toSvg     the SVG file, and the on-screen preview
 //   toPixels  the PNG file (put on a canvas, then the logo is drawn into logoBox)
 // The tests decode both outputs with two independent decoders.
+import {CAPTION_FONT, type CaptionLayout, isRtl} from './caption';
 import {parseHex} from './contrast';
 import {isDark, type Matrix} from './qr';
 
@@ -72,14 +73,26 @@ export interface Logo {
 }
 
 const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const escapeText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const n3 = (n: number) => String(Math.round(n * 1000) / 1000);
 
-/** A complete SVG file. `px` sets width and height; the drawing scales without blur. */
-export function toSvg(m: Matrix, style: CodeStyle, px: number, logo?: Logo): string {
+/**
+ * A complete SVG file. `px` sets the width; the drawing scales without blur. With a caption
+ * the image is taller than wide (layout from caption.ts); without one it is square.
+ */
+export function toSvg(
+    m: Matrix,
+    style: CodeStyle,
+    px: number,
+    logo?: Logo,
+    caption?: CaptionLayout | null,
+): string {
     const total = m.size + 2 * style.margin;
+    const height = caption ? caption.height : total;
     const box = logo ? logoBox(m, logo.ratio) : undefined;
     const parts = [
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${px}" height="${px}" shape-rendering="crispEdges">`,
-        `<rect width="${total}" height="${total}" fill="${style.bg}"/>`,
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${n3(height)}" width="${px}" height="${Math.round((px * height) / total)}" shape-rendering="crispEdges">`,
+        `<rect width="${total}" height="${n3(height)}" fill="${style.bg}"/>`,
         `<path fill="${style.fg}" d="${svgPath(m, style.margin, box)}"/>`,
     ];
     if (logo && box) {
@@ -88,6 +101,15 @@ export function toSvg(m: Matrix, style: CodeStyle, px: number, logo?: Logo): str
             `<image href="${escapeAttr(logo.href)}" x="${box.x + style.margin + inset}" y="${box.y + style.margin + inset}" ` +
                 `width="${box.size - 2 * inset}" height="${box.size - 2 * inset}" preserveAspectRatio="xMidYMid meet"/>`,
         );
+    }
+    if (caption) {
+        caption.lines.forEach((line, i) => {
+            parts.push(
+                `<text x="${n3(total / 2)}" y="${n3(caption.firstBaseline + i * caption.lineHeight)}" text-anchor="middle"` +
+                    `${isRtl(line) ? ' direction="rtl"' : ''} font-family="${escapeAttr(CAPTION_FONT)}" font-weight="600" ` +
+                    `font-size="${n3(caption.fontSize)}" fill="${style.fg}">${escapeText(line)}</text>`,
+            );
+        });
     }
     parts.push('</svg>');
     return parts.join('');
