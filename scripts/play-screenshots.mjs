@@ -2,8 +2,9 @@
 /**
  * play-screenshots.mjs: the Google Play pictures, in every language, from the real app.
  *
- *   npm run build && npm run play:screenshots            -> ~/Downloads/qr-release/
- *   npm run play:screenshots -- /some/folder
+ *   npm run build && npm run play:screenshots -- <folder>
+ *
+ * The folder must be outside the repo: the pictures are not committed.
  *
  * Writes, for each language (en, ar, fr, es, it):
  *   screenshots/<lang>-1-link.png ... <lang>-6-privacy.png   phone screenshots, 1080 x 2160
@@ -15,13 +16,20 @@
  */
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from '@playwright/test';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = path.resolve(process.argv[2] || path.join(os.homedir(), 'Downloads/qr-release'));
+if (!process.argv[2]) {
+    console.error('Usage: npm run play:screenshots -- <folder>   (a folder outside the repo)');
+    process.exit(1);
+}
+const OUT = path.resolve(process.argv[2]);
+if (OUT === ROOT || OUT.startsWith(ROOT + path.sep)) {
+    console.error(`✖ ${OUT} is inside the repo. Pick a folder outside it: the pictures are not committed.`);
+    process.exit(1);
+}
 const PORT = 5187;
 const LANGS = ['en', 'ar', 'fr', 'es', 'it'];
 const PHONE = {width: 360, height: 720, scale: 3}; // 1080 x 2160, the Play Store's favourite
@@ -85,7 +93,10 @@ function fail(msg) {
 /** The production build served by vite preview, like the tests. */
 async function startServer() {
     if (!fs.existsSync(path.join(ROOT, 'dist/index.html'))) fail('No build. Run `npm run build` first.');
-    const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
+    // Node runs vite itself (not through npx), so server.kill() stops the server: killing npx
+    // left vite running in the background.
+    const vite = path.join(ROOT, 'node_modules/vite/bin/vite.js');
+    const server = spawn(process.execPath, [vite, 'preview', '--port', String(PORT), '--strictPort'], {
         cwd: ROOT,
         stdio: 'ignore',
     });

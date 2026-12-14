@@ -86,9 +86,9 @@ More: [docs/TESTING.md](docs/TESTING.md), [docs/TRANSLATIONS.md](docs/TRANSLATIO
 
 ### Store pictures and texts
 
-`npm run build && npm run play:screenshots` writes the Play Store screenshots (1080 x 2160,
-six per language, taken from the real app) and the 1024 x 500 banners into
-`~/Downloads/qr-release/`. The store texts live there too, outside the repo.
+`npm run build && npm run play:screenshots -- <folder>` writes the Play Store screenshots
+(1080 x 2160, six per language, taken from the real app) and the 1024 x 500 banners into
+that folder. It must be outside the repo: store pictures and texts are not committed.
 
 ## Licence
 
