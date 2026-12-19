@@ -21,6 +21,10 @@ updates:
           # @types/node follows the Node version on GitHub (.nvmrc). Move it with Node.
           - dependency-name: "@types/node"
             update-types: ["version-update:semver-major"]
+          # A new Capacitor major needs a phone test and moves Gradle and Android with it.
+          # Move to it on purpose, not from a monthly pull request.
+          - dependency-name: "@capacitor/*"
+            update-types: ["version-update:semver-major"]
 
     # Android build files (Gradle plugin, AndroidX). Capacitor's own Android code comes with npm.
     - package-ecosystem: gradle
