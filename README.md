@@ -12,6 +12,7 @@ Part of the [Open Waqf](https://open-waqf.org) apps. [Privacy policy](docs/PRIVA
 Get it on [Google Play](https://play.google.com/store/apps/details?id=org.openwaqf.justqr) or use
 the [website](https://qr.open-waqf.org). The website links to Google Play in Settings, except on
 an iPhone or iPad; the Android app does not show the link.
+Search engines: `public/robots.txt` points to `public/sitemap.xml` (one page: the home page).
 
 ## Development
 
