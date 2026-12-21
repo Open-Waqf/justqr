@@ -165,3 +165,11 @@ test('a file left by an earlier install does not block saving', async ({page}) =
         'just-qr-link-2026-11-04-100000-2.png',
     ]);
 });
+
+test('the Android app shows no Google Play link in Settings', async ({page}) => {
+    await fakeAndroid(page);
+    await openApp(page);
+    await page.getByTestId('btn-settings').click();
+    await expect(page.getByTestId('privacy')).toBeVisible();
+    await expect(page.getByTestId('play-link')).toHaveCount(0);
+});

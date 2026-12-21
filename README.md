@@ -9,6 +9,10 @@ so the code works forever and nobody can see who scans it.
 
 Part of the [Open Waqf](https://open-waqf.org) apps. [Privacy policy](docs/PRIVACY.md): nothing is collected.
 
+Get it on [Google Play](https://play.google.com/store/apps/details?id=org.openwaqf.justqr) or use
+the [website](https://qr.open-waqf.org). The website links to Google Play in Settings, except on
+an iPhone or iPad; the Android app does not show the link.
+
 ## Development
 
 Needs Node 22 or newer.

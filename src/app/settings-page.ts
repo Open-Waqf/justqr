@@ -1,6 +1,7 @@
 import {css, html, type TemplateResult} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
 import {applyLocale, getLocale, LOCALE_NAMES, LOCALES, type Locale, type MessageKey, t} from '../lib/i18n';
+import {PLAY_URL, showPlayLink} from '../lib/play-link';
 import {applyTheme, savedTheme, THEMES, type Theme} from '../lib/theme';
 import {matchSystemBars} from './native';
 import {formStyles, LocalizedElement, nextOf, radioStep} from './ui';
@@ -128,6 +129,15 @@ export class SettingsPage extends LocalizedElement {
                         >${t('settings.source')}</a
                     >
                 </p>
+                ${
+                    showPlayLink()
+                        ? html`<p class="muted">
+                          <a href=${PLAY_URL} target="_blank" rel="noopener noreferrer" data-testid="play-link"
+                              >${t('settings.get_on_play')}</a
+                          >
+                      </p>`
+                        : null
+                }
             </section>
             <section>
                 <h2>${t('settings.licences')}</h2>

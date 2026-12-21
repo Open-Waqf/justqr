@@ -86,3 +86,11 @@ test('Settings in Arabic fits the screen @rtl', async ({page}) => {
     );
     expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('Settings links to the app on Google Play on the website', async ({page}) => {
+    await openSettings(page);
+    await expect(page.getByTestId('play-link')).toHaveAttribute(
+        'href',
+        'https://play.google.com/store/apps/details?id=org.openwaqf.justqr',
+    );
+});
