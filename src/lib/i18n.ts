@@ -137,6 +137,9 @@ const EN_MESSAGES = {
     'settings.version': 'Version {{version}}',
     'settings.source': 'Source code',
     'settings.get_on_play': 'Get it on Google Play',
+    'seo.title': 'Just QR: free QR code generator, no expiry, no account',
+    'seo.description':
+        'Free QR code generator. Your codes never expire. No account, no ads, no tracking. Link, Wi-Fi, contact, WhatsApp and more. Works offline.',
     'settings.licences': 'Open-source licences',
     'settings.licences_text': 'Just QR is built with these free libraries:',
     'update.ready': 'A new version is ready.',
@@ -269,6 +272,9 @@ const AR_MESSAGES: Messages = {
     'settings.version': 'الإصدار {{version}}',
     'settings.source': 'الشيفرة المصدرية',
     'settings.get_on_play': 'احصل عليه من Google Play',
+    'seo.title': '‏Just QR: إنشاء رمز QR (باركود) مجاني مدى الحياة، بلا حساب',
+    'seo.description':
+        'إنشاء رمز QR (باركود) مجانًا. رموزك لا تنتهي صلاحيتها أبدًا. بلا حساب، بلا إعلانات، بلا تتبع. رابط، واي فاي، جهة اتصال، واتساب وغيرها. يعمل بلا إنترنت.',
     'settings.licences': 'تراخيص المصادر المفتوحة',
     'settings.licences_text': 'بُني Just QR بهذه المكتبات المجانية:',
     'update.ready': 'إصدار جديد جاهز.',
@@ -406,6 +412,9 @@ const FR_MESSAGES: Messages = {
     'settings.version': 'Version {{version}}',
     'settings.source': 'Code source',
     'settings.get_on_play': 'Disponible sur Google Play',
+    'seo.title': 'Just QR : générateur de QR code gratuit, sans inscription, sans expiration',
+    'seo.description':
+        'Générateur de QR code gratuit. Vos codes n’expirent jamais. Sans compte, sans publicité, sans suivi. Lien, Wi-Fi, contact, WhatsApp et plus. Fonctionne hors ligne.',
     'settings.licences': 'Licences open source',
     'settings.licences_text': 'Just QR est construit avec ces bibliothèques libres :',
     'update.ready': 'Une nouvelle version est prête.',
@@ -543,6 +552,9 @@ const ES_MESSAGES: Messages = {
     'settings.version': 'Versión {{version}}',
     'settings.source': 'Código fuente',
     'settings.get_on_play': 'Disponible en Google Play',
+    'seo.title': 'Just QR: generador de QR gratis, sin caducidad, sin registro',
+    'seo.description':
+        'Generador de códigos QR gratis. Tus códigos nunca caducan. Sin cuenta, sin anuncios, sin rastreo. Enlace, Wi-Fi, contacto, WhatsApp y más. Funciona sin conexión.',
     'settings.licences': 'Licencias de código abierto',
     'settings.licences_text': 'Just QR está hecho con estas bibliotecas libres:',
     'update.ready': 'Hay una versión nueva lista.',
@@ -679,6 +691,9 @@ const IT_MESSAGES: Messages = {
     'settings.version': 'Versione {{version}}',
     'settings.source': 'Codice sorgente',
     'settings.get_on_play': 'Disponibile su Google Play',
+    'seo.title': 'Just QR: generatore di QR code gratis, senza scadenza, senza registrazione',
+    'seo.description':
+        'Generatore di codici QR gratis. I tuoi codici non scadono mai. Senza account, senza pubblicità, senza tracciamento. Link, Wi-Fi, contatto, WhatsApp e altro. Funziona offline.',
     'settings.licences': 'Licenze open source',
     'settings.licences_text': 'Just QR è fatto con queste librerie libere:',
     'update.ready': 'È pronta una nuova versione.',
@@ -723,7 +738,11 @@ export function initialLocale(): Locale {
     } catch {
         // Storage can be blocked; the phone's language is still used.
     }
-    return pickLocale(saved, navigator.languages ?? [navigator.language]);
+    // A link such as /?lang=fr opens in that language (the sitemap lists one per language).
+    // It is not saved: the visitor's own choice in Settings stays as it was.
+    const asked = new URLSearchParams(location.search).get('lang');
+    const phone = navigator.languages ?? [navigator.language];
+    return pickLocale(asked, saved ? [saved, ...phone] : phone);
 }
 
 /** Switches the language, sets lang and dir on <html>, and tells the app to redraw. */

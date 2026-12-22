@@ -44,6 +44,8 @@ export default defineConfig({
             },
             workbox: {
                 globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+                // The link preview picture is for other sites, never for the app: not kept offline.
+                globIgnores: ['og-image.png'],
                 navigateFallback: 'index.html',
             },
         }),

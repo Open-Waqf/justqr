@@ -12,7 +12,11 @@ Part of the [Open Waqf](https://open-waqf.org) apps. [Privacy policy](docs/PRIVA
 Get it on [Google Play](https://play.google.com/store/apps/details?id=org.openwaqf.justqr) or use
 the [website](https://qr.open-waqf.org). The website links to Google Play in Settings, except on
 an iPhone or iPad; the Android app does not show the link.
-Search engines: `public/robots.txt` points to `public/sitemap.xml` (one page: the home page).
+Search engines: `public/robots.txt` points to `public/sitemap.xml`, which lists one page per
+language (`/`, `/?lang=ar`, `/?lang=fr`, `/?lang=es`, `/?lang=it`). A `?lang=` link opens the app in
+that language without saving it, and `src/app/page-meta.ts` gives the page its title, description
+and canonical address in that language. Link previews use `public/og-image.png`, drawn by
+`npm run icons`.
 
 ## Development
 

@@ -5,7 +5,8 @@
  *   npm run icons
  *
  * Uses Playwright's Chromium (already installed for the tests), so no image package is
- * needed. Run it again after changing icon.svg, and commit the PNGs.
+ * needed. Run it again after changing icon.svg, and commit the PNGs. It also draws the link
+ * preview picture (public/og-image.png).
  * The maskable icon has extra space around it: Android crops it to a circle or a squircle.
  */
 import fs from 'node:fs';
@@ -61,5 +62,20 @@ for (const {file, img, bg} of androidIcons) {
     await page.screenshot({path: path.join(ASSETS, file), omitBackground: bg === 'transparent'});
     console.log(`✓ assets/${file} (1024 px)`);
 }
+
+// The picture a chat app or a social site shows next to a shared link (og:image in
+// index.html), 1200 x 630. English only: link previews do not run the app's scripts.
+await page.setViewportSize({width: 1200, height: 630});
+await page.setContent(
+    `<body style="margin:0;width:1200px;height:630px;background:#ffffff;display:flex;align-items:center;` +
+        `justify-content:center;gap:72px;font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:#12201f">` +
+        `<img src="${data}" width="300" height="300">` +
+        `<div><div style="font-size:112px;font-weight:800;letter-spacing:-2px;line-height:1">Just QR</div>` +
+        `<div style="font-size:46px;font-weight:600;margin-top:28px;color:#0b6e6a">QR codes that never expire</div>` +
+        `<div style="font-size:34px;margin-top:22px;color:#4a5a59">Free. No account, no ads, no tracking.</div></div>` +
+        `</body>`,
+);
+await page.screenshot({path: path.join(ROOT, 'public/og-image.png')});
+console.log('✓ public/og-image.png (1200 x 630)');
 await browser.close();
 console.log('Android: run `npx @capacitor/assets generate --android` to make the app icons from assets/.');
