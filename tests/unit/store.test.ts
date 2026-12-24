@@ -18,6 +18,7 @@ import {
     putCode,
     putDraft,
     rememberCode,
+    renameCode,
     type SavedCode,
     sameCode,
 } from '../../src/lib/store';
@@ -32,6 +33,7 @@ const good: SavedCode = {
     look: DEFAULT_LOOK,
     payload: 'https://open-waqf.org',
     caption: '',
+    name: '',
 };
 
 /** Writes anything, bypassing the app, like an older or newer app version would. */
@@ -298,5 +300,46 @@ describe('0.3.0: WhatsApp and the caption, with data from older versions', () =>
         await rememberCode({...input, caption: 'Menu'});
         const {codes} = await listCodes();
         expect(codes.map((c) => c.caption).sort()).toEqual(['', 'Menu']);
+    });
+});
+
+describe('names in History', () => {
+    const rawRecord = async (id: string) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        const db = await new Promise<IDBDatabase>((ok) => {
+            req.onsuccess = () => ok(req.result);
+        });
+        const got = await new Promise((ok) => {
+            const g = db.transaction('codes').objectStore('codes').get(id);
+            g.onsuccess = () => ok(g.result);
+        });
+        db.close();
+        return got;
+    };
+    it('a record from before names existed reads as no name', () => {
+        const {name: _, ...old} = good;
+        expect(parseRecord(old)?.name).toBe('');
+        expect(parseRecord({...good, name: 7})?.name).toBe('');
+    });
+    it('renaming changes the name only, and keeps what this version does not know', async () => {
+        const raw = {...good, id: 'n', later: 'from a newer app', fields: {url: 'a.org', extra: 1}};
+        await putRaw(raw);
+        await renameCode('n', '  Shop menu  ');
+        expect(await rawRecord('n')).toEqual({...raw, name: 'Shop menu'});
+        await renameCode('n', '');
+        expect((await getCode('n'))?.name).toBe('');
+        await renameCode('gone', 'x'); // a code deleted meanwhile: nothing is created
+        expect((await listCodes()).codes).toHaveLength(1);
+    });
+    it('saving the same code again keeps its name', async () => {
+        const input = {
+            type: 'link' as const,
+            fields: {url: 'a.org'},
+            look: DEFAULT_LOOK,
+            payload: 'https://a.org',
+        };
+        const first = await rememberCode(input);
+        await renameCode(first.id, 'Menu');
+        expect((await rememberCode(input)).name).toBe('Menu');
     });
 });

@@ -36,6 +36,8 @@ export interface SavedCode {
     payload: string;
     /** Text printed under the code in the saved image ('' for none). Older records have none. */
     caption: string;
+    /** The user's own name for it in History ('' for none). Never part of the code. */
+    name: string;
 }
 
 /** What the user is typing right now, so a killed app can bring it back. */
@@ -146,6 +148,7 @@ export function parseRecord(raw: unknown): SavedCode | null {
         look,
         payload: r.payload,
         caption: typeof r.caption === 'string' ? r.caption : '',
+        name: typeof r.name === 'string' ? r.name : '',
     };
 }
 
@@ -216,6 +219,20 @@ export async function putCode(code: SavedCode): Promise<void> {
     await d.put(STORE, code);
 }
 
+export const NAME_MAX = 60;
+
+/**
+ * Gives a saved code a name, or takes it away (''). Reads and writes in one transaction and
+ * touches nothing else in the record, not even fields this version of the app does not know.
+ */
+export async function renameCode(id: string, name: string): Promise<void> {
+    const d = await open();
+    const tx = d.transaction(STORE, 'readwrite');
+    const raw = await tx.store.get(id);
+    if (raw) await tx.store.put({...raw, name: name.trim().slice(0, NAME_MAX)});
+    await tx.done;
+}
+
 export async function deleteCode(id: string): Promise<void> {
     const d = await open();
     await d.delete(STORE, id);
@@ -263,7 +280,7 @@ export async function rememberCode(input: {
     const same = codes.find((c) => sameCode(c, item));
     const code: SavedCode = same
         ? {...same, fields: item.fields, type: item.type, updatedAt: now}
-        : {id: newId(), schema: 1, createdAt: now, updatedAt: now, ...item};
+        : {id: newId(), schema: 1, createdAt: now, updatedAt: now, name: '', ...item};
     await putCode(code);
     return code;
 }

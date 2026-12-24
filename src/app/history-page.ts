@@ -5,23 +5,37 @@ import {labelFor} from '../lib/label';
 import {effectiveEc} from '../lib/look';
 import {makeMatrix} from '../lib/qr';
 import {toSvg} from '../lib/render';
-import {clearCodes, deleteCode, listCodes, putCode, type SavedCode} from '../lib/store';
-import {formStyles, LocalizedElement, typeLabel} from './ui';
+import {matches} from '../lib/search';
+import {clearCodes, deleteCode, listCodes, NAME_MAX, putCode, renameCode, type SavedCode} from '../lib/store';
+import {dialogStyles, formStyles, LocalizedElement, typeLabel} from './ui';
 
 const UNDO_MS = 6000;
+/** The search field shows from this many codes: a short list needs none. */
+const SEARCH_FROM = 8;
 
 /** The codes made on this device. Sends `open-code` (detail: SavedCode) when one is tapped. */
 @customElement('jq-history')
 export class HistoryPage extends LocalizedElement {
     static styles = [
         formStyles,
+        dialogStyles,
         css`
             :host {
                 display: block;
                 position: relative;
                 padding-bottom: 80px;
             }
+            .search {
+                margin-bottom: 8px;
+            }
+            .item .menu {
+                top: 60px;
+                inset-inline-end: 0;
+                z-index: 1;
+                min-width: 160px;
+            }
             .item {
+                position: relative;
                 display: flex;
                 align-items: center;
                 gap: 12px;
@@ -70,7 +84,7 @@ export class HistoryPage extends LocalizedElement {
                 color: var(--muted);
                 margin-top: 2px;
             }
-            .delete {
+            .options {
                 width: 44px;
                 height: 44px;
                 flex: none;
@@ -82,7 +96,7 @@ export class HistoryPage extends LocalizedElement {
                 display: grid;
                 place-items: center;
             }
-            .delete svg {
+            .options svg {
                 width: 22px;
                 height: 22px;
                 fill: none;
@@ -181,17 +195,30 @@ export class HistoryPage extends LocalizedElement {
     @state() private confirmClear = false;
     @state() private removed: SavedCode | null = null;
     private undoTimer = 0;
+    @state() private query = '';
+    /** The code whose menu is open, by id. */
+    @state() private menuFor = '';
+    /** The code being renamed. */
+    @state() private renaming: SavedCode | null = null;
+    private onOutside = (e: Event) => {
+        const inside = e
+            .composedPath()
+            .some((n) => n instanceof HTMLElement && (n.matches('.menu') || n.matches('.options')));
+        if (!inside) this.menuFor = '';
+    };
 
     private onChanged = () => void this.refresh();
 
     connectedCallback(): void {
         super.connectedCallback();
         window.addEventListener('jq-history-changed', this.onChanged);
+        document.addEventListener('pointerdown', this.onOutside);
         void this.refresh();
     }
 
     disconnectedCallback(): void {
         window.removeEventListener('jq-history-changed', this.onChanged);
+        document.removeEventListener('pointerdown', this.onOutside);
         super.disconnectedCallback();
     }
 
@@ -202,7 +229,41 @@ export class HistoryPage extends LocalizedElement {
         this.loaded = true;
     }
 
+    private get dialog(): HTMLDialogElement | null {
+        return this.renderRoot.querySelector('dialog');
+    }
+
+    /** Closes the menu or the name sheet (Android Back button). Returns true if one was open. */
+    closeMenu(): boolean {
+        if (this.dialog?.open) {
+            this.dialog.close();
+            return true;
+        }
+        const open = !!this.menuFor;
+        this.menuFor = '';
+        return open;
+    }
+
+    private startRename(code: SavedCode) {
+        this.menuFor = '';
+        this.renaming = code;
+        this.updateComplete.then(() => {
+            this.dialog?.showModal();
+            this.renderRoot.querySelector<HTMLInputElement>('#rename')?.select();
+        });
+    }
+
+    private async saveName() {
+        const code = this.renaming;
+        const name = this.renderRoot.querySelector<HTMLInputElement>('#rename')?.value ?? '';
+        this.dialog?.close();
+        if (!code) return;
+        await renameCode(code.id, name);
+        await this.refresh();
+    }
+
     private async removeCode(code: SavedCode) {
+        this.menuFor = '';
         await deleteCode(code.id);
         this.removed = code;
         clearTimeout(this.undoTimer);
@@ -252,32 +313,119 @@ export class HistoryPage extends LocalizedElement {
             >
                 <img class="thumb" src=${this.thumb(code)} alt="" />
                 <span class="text">
-                    <span class="label" data-testid="history-label">${label}</span>
-                    <span class="meta">${t(typeLabel(code.type))} · ${this.when(code.updatedAt)}</span>
+                    <span class="label" data-testid="history-label" dir="auto">${code.name || label}</span>
+                    <span class="meta">${t(typeLabel(code.type))}${code.name ? html` · <bdi>${label}</bdi>` : nothing} · ${this.when(code.updatedAt)}</span>
                 </span>
             </button>
             <button
-                class="delete"
-                data-testid="history-delete"
-                aria-label=${`${t('history.delete')}: ${label}`}
-                @click=${() => this.removeCode(code)}
+                class="options"
+                data-testid="history-options"
+                aria-label=${`${t('action.more')}: ${code.name || label}`}
+                aria-haspopup="menu"
+                aria-expanded=${this.menuFor === code.id ? 'true' : 'false'}
+                @click=${() => {
+                    this.menuFor = this.menuFor === code.id ? '' : code.id;
+                    if (this.menuFor)
+                        this.updateComplete.then(() =>
+                            this.renderRoot.querySelector<HTMLElement>('.menu button')?.focus(),
+                        );
+                }}
             >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
+                    <circle cx="12" cy="5" r="1.5" />
+                    <circle cx="12" cy="12" r="1.5" />
+                    <circle cx="12" cy="19" r="1.5" />
                 </svg>
             </button>
+            ${
+                this.menuFor === code.id
+                    ? html`<div
+                          class="menu"
+                          role="menu"
+                          @keydown=${(e: KeyboardEvent) => {
+                              if (e.key === 'Escape') this.menuFor = '';
+                          }}
+                      >
+                          <button role="menuitem" data-testid="history-rename" @click=${() => this.startRename(code)}>
+                              ${t('history.rename')}
+                          </button>
+                          <button role="menuitem" data-testid="history-delete" @click=${() => this.removeCode(code)}>
+                              ${t('history.delete')}
+                          </button>
+                      </div>`
+                    : nothing
+            }
         </li>`;
+    }
+
+    private renderRename(): TemplateResult {
+        const code = this.renaming;
+        return html`<dialog
+            data-testid="rename-dialog"
+            aria-labelledby="rename-title"
+            @close=${() => {
+                this.renaming = null;
+            }}
+            @click=${(e: Event) => {
+                if (e.target === e.currentTarget) this.dialog?.close();
+            }}
+        >
+            <h2 id="rename-title">${t('history.rename')}</h2>
+            ${
+                code
+                    ? html`<label for="rename">${t('history.name')}</label>
+                          <input
+                              id="rename"
+                              data-testid="rename"
+                              dir="auto"
+                              autocomplete="off"
+                              maxlength=${NAME_MAX}
+                              .value=${code.name}
+                              placeholder=${labelFor(code.type, code.fields, code.payload)}
+                              @keydown=${(e: KeyboardEvent) => {
+                                  if (e.key === 'Enter' && !e.isComposing) void this.saveName();
+                              }}
+                          />
+                          <p class="help">${t('history.name_help')}</p>
+                          <button class="go" id="rename-save" data-testid="rename-save" @click=${this.saveName}>${t('action.save')}</button>`
+                    : nothing
+            }
+        </dialog>`;
     }
 
     render() {
         if (!this.loaded) return nothing;
+        const searchable = this.codes.length >= SEARCH_FROM;
+        const shown = searchable
+            ? this.codes.filter((c) =>
+                  matches(this.query, [c.name, labelFor(c.type, c.fields, c.payload), c.caption, c.payload]),
+              )
+            : this.codes;
         return html`
+            ${
+                searchable
+                    ? html`<input
+                          class="search"
+                          id="history-search" data-testid="history-search"
+                          type="search"
+                          dir="auto"
+                          autocomplete="off"
+                          aria-label=${t('history.search')}
+                          placeholder=${t('history.search')}
+                          .value=${this.query}
+                          @input=${(e: Event) => {
+                              this.query = (e.target as HTMLInputElement).value;
+                          }}
+                      />`
+                    : nothing
+            }
             ${
                 this.codes.length === 0
                     ? html`<p class="empty" id="history-empty" data-testid="history-empty">${t('history.empty')}</p>`
                     : html`<ul style="list-style:none;margin:0;padding:0" id="history-list" data-testid="history-list">
-                          ${this.codes.map((c) => this.renderItem(c))}
-                      </ul>`
+                          ${shown.map((c) => this.renderItem(c))}
+                      </ul>
+                      ${shown.length ? nothing : html`<p class="empty" role="status" data-testid="history-no-match">${t('history.no_match')}</p>`}`
             }
             ${
                 this.unreadable
@@ -327,6 +475,7 @@ export class HistoryPage extends LocalizedElement {
                       </p>`
                     : nothing
             }
+            ${this.renderRename()}
         `;
     }
 }

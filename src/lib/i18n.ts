@@ -171,6 +171,11 @@ const EN_MESSAGES = {
     'hint.event_end': 'The end is before the start, so the code leaves it out.',
     'hint.place_unknown':
         'This is not a map link or coordinates. Paste a link, or numbers like 33.5731, -7.5898.',
+    'history.search': 'Search',
+    'history.no_match': 'No saved code matches.',
+    'history.rename': 'Rename',
+    'history.name': 'Name',
+    'history.name_help': 'Only you see this name. The code does not change.',
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;
@@ -331,6 +336,11 @@ const AR_MESSAGES: Messages = {
     'field.map_help': 'انسخ الرابط أو الأرقام من تطبيق الخرائط ثم الصقها هنا.',
     'hint.event_end': 'النهاية قبل البداية، لذلك لا يحملها الرمز.',
     'hint.place_unknown': 'هذا ليس رابط خريطة ولا إحداثيات. الصق رابطًا، أو أرقامًا مثل ‎33.5731, -7.5898‎.',
+    'history.search': 'بحث',
+    'history.no_match': 'لا يوجد رمز محفوظ مطابق.',
+    'history.rename': 'إعادة التسمية',
+    'history.name': 'الاسم',
+    'history.name_help': 'هذا الاسم يظهر لك وحدك. لا يتغير الرمز.',
 };
 
 const FR_MESSAGES: Messages = {
@@ -498,6 +508,11 @@ const FR_MESSAGES: Messages = {
     'hint.event_end': 'La fin est avant le début : le code ne la contient pas.',
     'hint.place_unknown':
         'Ce n’est ni un lien de carte ni des coordonnées. Collez un lien, ou des chiffres comme 33.5731, -7.5898.',
+    'history.search': 'Rechercher',
+    'history.no_match': 'Aucun code enregistré ne correspond.',
+    'history.rename': 'Renommer',
+    'history.name': 'Nom',
+    'history.name_help': 'Vous seul voyez ce nom. Le code ne change pas.',
 };
 
 const ES_MESSAGES: Messages = {
@@ -664,6 +679,11 @@ const ES_MESSAGES: Messages = {
     'hint.event_end': 'El final es anterior al inicio, así que el código no lo incluye.',
     'hint.place_unknown':
         'Esto no es un enlace de mapa ni unas coordenadas. Pega un enlace, o números como 33.5731, -7.5898.',
+    'history.search': 'Buscar',
+    'history.no_match': 'Ningún código guardado coincide.',
+    'history.rename': 'Cambiar nombre',
+    'history.name': 'Nombre',
+    'history.name_help': 'Solo tú ves este nombre. El código no cambia.',
 };
 
 const IT_MESSAGES: Messages = {
@@ -829,6 +849,11 @@ const IT_MESSAGES: Messages = {
     'hint.event_end': 'La fine è prima dell’inizio, quindi il codice non la contiene.',
     'hint.place_unknown':
         'Non è un link di una mappa né delle coordinate. Incolla un link, o numeri come 33.5731, -7.5898.',
+    'history.search': 'Cerca',
+    'history.no_match': 'Nessun codice salvato corrisponde.',
+    'history.rename': 'Rinomina',
+    'history.name': 'Nome',
+    'history.name_help': 'Solo tu vedi questo nome. Il codice non cambia.',
 };
 
 const MESSAGES: Record<Locale, Messages> = {

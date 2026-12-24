@@ -60,6 +60,74 @@ export const hiddenStyles = css`
     }
 `;
 
+/** A sheet at the bottom of the screen, and a small menu. */
+export const dialogStyles = css`
+    dialog {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 560px;
+        margin: auto auto 0;
+        padding: 16px 16px calc(16px + var(--inset-bottom));
+        border: 0;
+        border-radius: 18px 18px 0 0;
+        background: var(--bg);
+        color: var(--text);
+    }
+    dialog::backdrop {
+        background: rgb(0 0 0 / 0.45);
+    }
+    dialog h2 {
+        margin: 0 0 4px;
+        font-size: 17px;
+    }
+    dialog .seg small {
+        display: block;
+        font-size: 13px;
+        font-weight: 400;
+    }
+    dialog .seg button {
+        min-height: 56px;
+    }
+    dialog .go {
+        width: 100%;
+        min-height: 48px;
+        margin-top: 12px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--accent);
+        color: var(--on-accent);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .menu {
+        position: absolute;
+        min-width: 200px;
+        padding: 6px;
+        border-radius: 12px;
+        border: 1px solid var(--divider);
+        background: var(--bg);
+        box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+    }
+    .menu button {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 8px;
+        background: none;
+        color: var(--text);
+        font: inherit;
+        font-size: 15px;
+        text-align: start;
+        cursor: pointer;
+    }
+    .menu button:hover {
+        background: var(--surface);
+    }
+`;
+
 /** Labels, fields, notices and focus rings, the same on every screen. */
 export const formStyles = css`
     [hidden] {

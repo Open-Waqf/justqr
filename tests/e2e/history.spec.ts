@@ -73,7 +73,8 @@ test('delete one, with undo', async ({page}) => {
     await saveLink(page, 'b.org');
     await page.getByTestId('btn-history').click();
     await expect(items(page)).toHaveCount(2);
-    await page.getByTestId('history-delete').first().click();
+    await page.getByTestId('history-options').first().click();
+    await page.getByTestId('history-delete').click();
     await expect(items(page)).toHaveCount(1);
     await expect(page.getByTestId('history-label')).toHaveText('a.org');
     await page.getByTestId('history-undo').click();
@@ -85,6 +86,7 @@ test('a deleted code is gone after a reload', async ({page}) => {
     await openApp(page);
     await saveLink(page);
     await page.getByTestId('btn-history').click();
+    await page.getByTestId('history-options').click();
     await page.getByTestId('history-delete').click();
     await expect(page.getByTestId('history-undo-toast')).toBeVisible(); // the delete is done
     await page.reload(); // reopens on History: the address still says #history
@@ -151,6 +153,7 @@ test('a saved code the app cannot read is left alone and counted', async ({page}
     await page.getByTestId('btn-history').click();
     await expect(items(page)).toHaveCount(1);
     await expect(page.getByTestId('history-unreadable')).toContainText('1 saved code');
+    await page.getByTestId('history-options').click();
     await page.getByTestId('history-delete').click();
     const left = await page.evaluate(
         () =>
@@ -240,4 +243,40 @@ test('a code saved by another app version, with fields missing, is listed and op
     await page.getByTestId('history-open').nth(1).click();
     await expect(page.getByTestId('f-firstName')).toHaveValue('Amina');
     await expect(page.getByTestId('preview-img')).toBeVisible();
+});
+
+test('a code can be renamed; the name stays, the code does not change', async ({page}) => {
+    await openApp(page);
+    await saveLink(page);
+    await page.getByTestId('btn-history').click();
+    await page.getByTestId('history-options').click();
+    await page.getByTestId('history-rename').click();
+    await expect(page.getByTestId('rename')).toBeFocused();
+    await page.getByTestId('rename').fill('Summer menu');
+    await page.getByTestId('rename-save').click();
+    await expect(page.getByTestId('rename-dialog')).toBeHidden();
+    await expect(page.getByTestId('history-label')).toHaveText('Summer menu');
+    await expect(items(page)).toContainText('open-waqf.org/menu');
+    await page.reload();
+    await expect(page.getByTestId('history-label')).toHaveText('Summer menu');
+    await page.getByTestId('history-open').click();
+    expect(await readCode(page.getByTestId('preview-img'))).toBe(LINK);
+});
+
+test('search shows from 8 codes and finds by name or content', async ({page}) => {
+    await openApp(page);
+    for (let i = 1; i <= 7; i++) await saveLink(page, `shop${i}.org`);
+    await page.getByTestId('btn-history').click();
+    await expect(items(page)).toHaveCount(7);
+    await expect(page.getByTestId('history-search')).toHaveCount(0);
+    await page.getByTestId('btn-back').click();
+    await saveLink(page, 'last.org/Café');
+    await page.getByTestId('btn-history').click();
+    await expect(items(page)).toHaveCount(8);
+    await page.getByTestId('history-search').fill('cafe');
+    await expect(items(page)).toHaveCount(1);
+    await page.getByTestId('history-search').fill('nothing like this');
+    await expect(page.getByTestId('history-no-match')).toBeVisible();
+    await page.getByTestId('history-search').fill('');
+    await expect(items(page)).toHaveCount(8);
 });

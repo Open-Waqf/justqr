@@ -2,9 +2,10 @@ import {css, html, nothing} from 'lit';
 import {customElement, query, state} from 'lit/decorators.js';
 import {t} from '../lib/i18n';
 import type {SavedCode} from '../lib/store';
-import './history-page';
 import './make-page';
 import './settings-page';
+import './history-page';
+import type {HistoryPage} from './history-page';
 import type {MakePage} from './make-page';
 import {onBackButton, onSharedText} from './native';
 import {hiddenStyles, LocalizedElement} from './ui';
@@ -127,6 +128,7 @@ export class AppRoot extends LocalizedElement {
     /** Something is typed or styled on the Make screen, so "New" has something to clear. */
     @state() private filled = false;
     @query('jq-make') private make!: MakePage;
+    @query('jq-history') private history!: HistoryPage | null;
 
     private onHash = () => {
         this.route = routeFromHash();
@@ -149,7 +151,7 @@ export class AppRoot extends LocalizedElement {
         performance.mark('jq-ready');
         // Android Back: close the menu, then leave History or Settings, then leave the app.
         onBackButton(() => {
-            if (this.make.closeMenu()) return true;
+            if (this.make.closeMenu() || this.history?.closeMenu()) return true;
             if (this.route !== 'make') {
                 this.goBack();
                 return true;

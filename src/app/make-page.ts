@@ -49,7 +49,7 @@ import {
 import {captionFor} from './measure';
 import {StorageDeniedError} from './native';
 import './style-panel';
-import {formStyles, LocalizedElement, nextOf, radioStep, typeLabel} from './ui';
+import {dialogStyles, formStyles, LocalizedElement, nextOf, radioStep, typeLabel} from './ui';
 
 type AllFields = {[T in CodeType]: FieldsByType[T]};
 
@@ -151,6 +151,7 @@ export function preview(payload: string, look: Look, captionText = ''): Preview 
 export class MakePage extends LocalizedElement {
     static styles = [
         formStyles,
+        dialogStyles,
         css`
         :host {
             display: block;
@@ -213,33 +214,9 @@ export class MakePage extends LocalizedElement {
             stroke-linecap: round;
             stroke-linejoin: round;
         }
-        .menu {
-            position: absolute;
+        .bar .menu {
             bottom: calc(100% + 6px);
             inset-inline-end: 12px;
-            min-width: 200px;
-            padding: 6px;
-            border-radius: 12px;
-            border: 1px solid var(--divider);
-            background: var(--bg);
-            box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
-        }
-        .menu button {
-            display: block;
-            width: 100%;
-            min-height: 44px;
-            padding: 0 12px;
-            border: 0;
-            border-radius: 8px;
-            background: none;
-            color: var(--text);
-            font: inherit;
-            font-size: 15px;
-            text-align: start;
-            cursor: pointer;
-        }
-        .menu button:hover {
-            background: var(--surface);
         }
         .toast {
             position: absolute;
@@ -253,36 +230,6 @@ export class MakePage extends LocalizedElement {
             color: var(--bg);
             font-size: 14px;
             white-space: nowrap;
-        }
-        dialog {
-            box-sizing: border-box;
-            width: 100%;
-            max-width: 560px;
-            margin: auto auto 0;
-            padding: 16px 16px calc(16px + var(--inset-bottom));
-            border: 0;
-            border-radius: 18px 18px 0 0;
-            background: var(--bg);
-            color: var(--text);
-        }
-        dialog::backdrop {
-            background: rgb(0 0 0 / 0.45);
-        }
-        dialog h2 {
-            margin: 0 0 4px;
-            font-size: 17px;
-        }
-        dialog .seg small {
-            display: block;
-            font-size: 13px;
-            font-weight: 400;
-        }
-        dialog .seg button {
-            min-height: 56px;
-        }
-        dialog .btn {
-            width: 100%;
-            margin-top: 12px;
         }
         .chips {
             display: flex;
@@ -308,7 +255,6 @@ export class MakePage extends LocalizedElement {
             position: relative;
         }
         .more-types .menu {
-            bottom: auto;
             top: calc(100% + 6px);
             inset-inline: 0 auto;
             min-width: 160px;
@@ -1035,7 +981,7 @@ export class MakePage extends LocalizedElement {
             </div>
             <p class="help">${t('print.next')}</p>
             <button
-                class="btn primary"
+                class="go"
                 id="print-go" data-testid="print-go"
                 @click=${() => {
                     this.printDialog?.close();

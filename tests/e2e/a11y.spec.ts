@@ -43,6 +43,11 @@ for (const theme of ['light', 'dark', 'oled'] as const) {
         await page.getByTestId('btn-history').click();
         await page.getByTestId('history-clear').click();
         await expectAccessible(page);
+        await page.getByTestId('history-options').click();
+        await expectAccessible(page);
+        await page.getByTestId('history-rename').click();
+        await expectAccessible(page);
+        await page.keyboard.press('Escape');
         // Settings.
         await page.getByTestId('btn-back').click();
         await page.getByTestId('btn-settings').click();
