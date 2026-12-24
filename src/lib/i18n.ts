@@ -176,6 +176,16 @@ const EN_MESSAGES = {
     'history.rename': 'Rename',
     'history.name': 'Name',
     'history.name_help': 'Only you see this name. The code does not change.',
+    'settings.codes': 'Your codes',
+    'settings.codes_text': 'Move your saved codes to another phone, or keep a copy.',
+    'settings.export': 'Save all to a file',
+    'settings.export_warning': 'The file is not locked. It can hold Wi-Fi passwords, so keep it private.',
+    'settings.import': 'Add from a file',
+    'import.done': 'Added: {{added}}. Already here: {{same}}.',
+    'import.unreadable': 'Could not be read: {{count}}.',
+    'import.bad': 'This is not a Just QR file, or it is damaged. Nothing was changed.',
+    'import.newer': 'This file comes from a newer version. Update the app, then try again.',
+    'export.empty': 'There are no saved codes yet.',
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;
@@ -341,6 +351,16 @@ const AR_MESSAGES: Messages = {
     'history.rename': 'إعادة التسمية',
     'history.name': 'الاسم',
     'history.name_help': 'هذا الاسم يظهر لك وحدك. لا يتغير الرمز.',
+    'settings.codes': 'رموزك',
+    'settings.codes_text': 'انقل رموزك المحفوظة إلى هاتف آخر، أو احتفظ بنسخة.',
+    'settings.export': 'حفظ الكل في ملف',
+    'settings.export_warning': 'الملف غير مقفل. قد يحتوي على كلمات مرور الواي فاي، فاحفظه في مكان خاص.',
+    'settings.import': 'إضافة من ملف',
+    'import.done': 'أُضيف: {{added}}. موجود من قبل: {{same}}.',
+    'import.unreadable': 'تعذرت قراءته: {{count}}.',
+    'import.bad': 'هذا ليس ملف Just QR، أو أنه تالف. لم يتغير شيء.',
+    'import.newer': 'هذا الملف من إصدار أحدث. حدّث التطبيق ثم حاول مجددًا.',
+    'export.empty': 'لا توجد رموز محفوظة بعد.',
 };
 
 const FR_MESSAGES: Messages = {
@@ -513,6 +533,18 @@ const FR_MESSAGES: Messages = {
     'history.rename': 'Renommer',
     'history.name': 'Nom',
     'history.name_help': 'Vous seul voyez ce nom. Le code ne change pas.',
+    'settings.codes': 'Vos codes',
+    'settings.codes_text': 'Transférez vos codes enregistrés sur un autre téléphone, ou gardez-en une copie.',
+    'settings.export': 'Tout enregistrer dans un fichier',
+    'settings.export_warning':
+        'Le fichier n’est pas protégé. Il peut contenir des mots de passe Wi-Fi : gardez-le privé.',
+    'settings.import': 'Ajouter depuis un fichier',
+    'import.done': 'Ajoutés : {{added}}. Déjà présents : {{same}}.',
+    'import.unreadable': 'Illisibles : {{count}}.',
+    'import.bad': 'Ce n’est pas un fichier Just QR, ou il est abîmé. Rien n’a changé.',
+    'import.newer':
+        'Ce fichier vient d’une version plus récente. Mettez l’application à jour, puis réessayez.',
+    'export.empty': 'Il n’y a pas encore de code enregistré.',
 };
 
 const ES_MESSAGES: Messages = {
@@ -684,6 +716,18 @@ const ES_MESSAGES: Messages = {
     'history.rename': 'Cambiar nombre',
     'history.name': 'Nombre',
     'history.name_help': 'Solo tú ves este nombre. El código no cambia.',
+    'settings.codes': 'Tus códigos',
+    'settings.codes_text': 'Pasa tus códigos guardados a otro teléfono, o conserva una copia.',
+    'settings.export': 'Guardar todo en un archivo',
+    'settings.export_warning':
+        'El archivo no está protegido. Puede contener contraseñas de Wi-Fi: guárdalo en privado.',
+    'settings.import': 'Añadir desde un archivo',
+    'import.done': 'Añadidos: {{added}}. Ya estaban: {{same}}.',
+    'import.unreadable': 'No se pudieron leer: {{count}}.',
+    'import.bad': 'No es un archivo de Just QR, o está dañado. No se ha cambiado nada.',
+    'import.newer':
+        'Este archivo es de una versión más reciente. Actualiza la aplicación e inténtalo de nuevo.',
+    'export.empty': 'Todavía no hay códigos guardados.',
 };
 
 const IT_MESSAGES: Messages = {
@@ -854,6 +898,16 @@ const IT_MESSAGES: Messages = {
     'history.rename': 'Rinomina',
     'history.name': 'Nome',
     'history.name_help': 'Solo tu vedi questo nome. Il codice non cambia.',
+    'settings.codes': 'I tuoi codici',
+    'settings.codes_text': 'Sposta i tuoi codici salvati su un altro telefono, o conservane una copia.',
+    'settings.export': 'Salva tutto in un file',
+    'settings.export_warning': 'Il file non è protetto. Può contenere password Wi-Fi: tienilo privato.',
+    'settings.import': 'Aggiungi da un file',
+    'import.done': 'Aggiunti: {{added}}. Già presenti: {{same}}.',
+    'import.unreadable': 'Non leggibili: {{count}}.',
+    'import.bad': 'Non è un file di Just QR, oppure è danneggiato. Non è cambiato nulla.',
+    'import.newer': 'Questo file viene da una versione più recente. Aggiorna l’app, poi riprova.',
+    'export.empty': 'Non ci sono ancora codici salvati.',
 };
 
 const MESSAGES: Record<Locale, Messages> = {

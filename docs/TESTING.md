@@ -39,7 +39,8 @@ rule), then delete that test. Done for the network guard and axe on 2026-11-04.
   system bars, file names that never collide. Fast, runs in `npm run check`.
 - `maestro/android/` flows run on the real phone (`npm run test:android`): save (the script then
   checks a new PNG is in `Documents/Just QR`), the real share sheet, History and Back, the
-  draft after Android closes the app, Arabic. Select by HTML `id` only, no "if visible" steps.
+  draft after Android closes the app, Arabic, Android's print screen. Select by HTML `id` only, no "if visible" steps.
+  After the suite, the script shares a link over a half typed draft with adb and checks Undo.
 - `npm run check:android` reads the release APK: no INTERNET, storage permissions only up to Android 10 (maxSdkVersion 29), no trackers.
 
 Found on the phone, not in the browser (Nov 2026): the app drew under the status bar (Android

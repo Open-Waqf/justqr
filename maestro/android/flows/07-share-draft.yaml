@@ -1,0 +1,15 @@
+# Part 1 of the share test in scripts/test-android.mjs: something half typed, then the app is closed.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "f-url"
+    timeout: 20000
+- tapOn:
+    id: "f-url"
+- inputText: "half-typed.example"
+- hideKeyboard
+- pressKey: home
+- stopApp

@@ -41,7 +41,7 @@ import {
     PRINT_SIZES,
     type PrintSize,
     print,
-    type Saved,
+    savedMessage,
     savePng,
     saveSvg,
     share,
@@ -107,9 +107,6 @@ const PRINT_LABEL: Record<PrintSize, MessageKey> = {
     large: 'print.large',
 };
 const PRINT_CHOICES = Object.keys(PRINT_SIZES) as PrintSize[];
-
-const savedMessage = (where: Saved): MessageKey =>
-    where === 'android' ? 'toast.saved_android' : 'toast.saved';
 
 /** Share of the capacity above which the "almost full" hint shows. */
 const ALMOST_FULL = 0.8;

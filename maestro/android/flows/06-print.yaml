@@ -1,0 +1,29 @@
+# Print asks for a size, then opens Android's own print screen; Back returns to the app.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "f-url"
+    timeout: 20000
+- tapOn:
+    id: "f-url"
+- inputText: "open-waqf.org/print"
+- hideKeyboard
+- tapOn:
+    id: "btn-more"
+- tapOn:
+    id: "menu-print"
+- tapOn:
+    id: "print-go"
+# The print screen belongs to Android, not the app: the app's Save button is covered.
+- extendedWaitUntil:
+    notVisible:
+      id: "btn-save"
+    timeout: 10000
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: "btn-save"
+    timeout: 10000

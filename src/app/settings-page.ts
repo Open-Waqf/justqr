@@ -1,9 +1,12 @@
 import {css, html, type TemplateResult} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
+import {BackupError, makeBackup, newCodes, readBackup} from '../lib/backup';
 import {applyLocale, getLocale, LOCALE_NAMES, LOCALES, type Locale, type MessageKey, t} from '../lib/i18n';
 import {PLAY_URL, showPlayLink} from '../lib/play-link';
+import {addCodes, allIds, allRecords, listCodes} from '../lib/store';
 import {applyTheme, savedTheme, THEMES, type Theme} from '../lib/theme';
-import {matchSystemBars} from './native';
+import {saveBackup, savedMessage} from './exporter';
+import {matchSystemBars, StorageDeniedError} from './native';
 import {formStyles, LocalizedElement, nextOf, radioStep} from './ui';
 
 const THEME_LABEL: Record<Theme, MessageKey> = {
@@ -58,6 +61,24 @@ export class SettingsPage extends LocalizedElement {
             a {
                 color: var(--accent);
             }
+            .wide {
+                width: 100%;
+                min-height: 48px;
+                margin: 8px 0;
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                background: var(--surface);
+                color: var(--text);
+                font: inherit;
+                font-size: 15px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .result {
+                padding: 10px 12px;
+                border-radius: 10px;
+                background: var(--surface);
+            }
             .seg {
                 flex-wrap: wrap;
             }
@@ -65,6 +86,42 @@ export class SettingsPage extends LocalizedElement {
     ];
 
     @state() private theme: Theme = savedTheme();
+
+    /** What came of the last "save all" or "add from a file". */
+    @state() private result = '';
+
+    private async exportAll() {
+        this.result = '';
+        try {
+            const records = await allRecords();
+            this.result = records.length
+                ? t(savedMessage(await saveBackup(makeBackup(records))))
+                : t('export.empty');
+        } catch (e) {
+            this.result = t(e instanceof StorageDeniedError ? 'toast.save_denied' : 'toast.failed');
+        }
+    }
+
+    private async importFile(input: HTMLInputElement) {
+        const file = input.files?.[0];
+        input.value = ''; // so the same file can be picked again
+        if (!file) return;
+        this.result = '';
+        try {
+            const {codes, unreadable} = readBackup(await file.text());
+            const fresh = newCodes(codes, (await listCodes()).codes, await allIds());
+            await addCodes(fresh);
+            this.result = [
+                t('import.done', {added: fresh.length, same: codes.length - fresh.length}),
+                unreadable ? t('import.unreadable', {count: unreadable}) : '',
+            ]
+                .filter(Boolean)
+                .join(' ');
+        } catch (e) {
+            if (!(e instanceof BackupError)) this.result = t('toast.failed');
+            else this.result = t(e.problem === 'newer' ? 'import.newer' : 'import.bad');
+        }
+    }
 
     private setTheme(theme: Theme) {
         this.theme = theme;
@@ -115,6 +172,26 @@ export class SettingsPage extends LocalizedElement {
                 </select>
                 <label id="theme-label">${t('settings.theme')}</label>
                 ${this.renderThemes()}
+            </section>
+            <section>
+                <h2>${t('settings.codes')}</h2>
+                <p>${t('settings.codes_text')}</p>
+                <button class="wide" id="export-all" data-testid="export-all" @click=${this.exportAll}>${t('settings.export')}</button>
+                <p class="notice">${t('settings.export_warning')}</p>
+                <input
+                    type="file"
+                    id="import-file"
+                    data-testid="import-file"
+                    aria-label=${t('settings.import')}
+                    hidden
+                    @change=${(e: Event) => this.importFile(e.target as HTMLInputElement)}
+                />
+                <button
+                    class="wide"
+                    id="import-all" data-testid="import-all"
+                    @click=${() => this.renderRoot.querySelector<HTMLInputElement>('#import-file')?.click()}
+                >${t('settings.import')}</button>
+                ${this.result ? html`<p class="result" role="status" data-testid="codes-result">${this.result}</p>` : null}
             </section>
             <section data-testid="privacy">
                 <h2>${t('settings.privacy')}</h2>

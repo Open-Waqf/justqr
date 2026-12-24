@@ -1,0 +1,12 @@
+# Part 2: the script shared a link, which started the app. Undo must bring back the draft (when
+# the share arrived twice, it brought back the shared link instead and the draft was lost).
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: ".*open-waqf.org/shared.*"
+    timeout: 20000
+- tapOn:
+    id: "replaced-undo"
+- assertVisible: ".*half-typed.example.*"
+- assertNotVisible:
+    id: "replaced-undo"

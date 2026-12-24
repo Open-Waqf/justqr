@@ -9,3 +9,4 @@ appId: ${APP_ID}
 - runFlow: flows/03-history-and-back.yaml
 - runFlow: flows/04-draft-after-app-closed.yaml
 - runFlow: flows/05-arabic.yaml
+- runFlow: flows/06-print.yaml

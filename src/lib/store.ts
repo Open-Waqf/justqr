@@ -238,6 +238,25 @@ export async function deleteCode(id: string): Promise<void> {
     await d.delete(STORE, id);
 }
 
+/** Every record as it is stored, readable or not (for the backup file). */
+export async function allRecords(): Promise<unknown[]> {
+    const d = await open();
+    return d.getAll(STORE);
+}
+
+/** Every id in use, also of records this version cannot read. */
+export async function allIds(): Promise<Set<string>> {
+    const d = await open();
+    return new Set(await d.getAllKeys(STORE));
+}
+
+/** Adds new records in one transaction: all of them or, if one id exists already, none. */
+export async function addCodes(codes: readonly SavedCode[]): Promise<void> {
+    const d = await open();
+    const tx = d.transaction(STORE, 'readwrite');
+    await Promise.all([...codes.map((c) => tx.store.add(c)), tx.done]);
+}
+
 /** Removes everything, readable or not. Only the user's "Clear all" calls this. */
 export async function clearCodes(): Promise<void> {
     const d = await open();

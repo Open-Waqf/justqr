@@ -94,3 +94,45 @@ test('Settings links to the app on Google Play on the website', async ({page}) =
         'https://play.google.com/store/apps/details?id=org.openwaqf.justqr',
     );
 });
+
+test('every saved code moves to another phone through a file, once', async ({page, browser}) => {
+    await openApp(page);
+    for (const url of ['a.org', 'b.org']) {
+        await page.getByTestId('f-url').fill(url);
+        await Promise.all([page.waitForEvent('download'), page.getByTestId('btn-save').click()]);
+        await expect(page.getByTestId('toast')).toBeVisible();
+    }
+    await page.getByTestId('btn-history').click();
+    await page.getByTestId('history-options').first().click();
+    await page.getByTestId('history-rename').click();
+    await page.getByTestId('rename').fill('Shop B');
+    await page.getByTestId('rename-save').click();
+    await expect(page.getByTestId('history-label').first()).toHaveText('Shop B');
+    await page.getByTestId('btn-back').click();
+    await page.getByTestId('btn-settings').click();
+    const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByTestId('export-all').click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^just-qr-history-.*\.json$/);
+    const buffer = fs.readFileSync(await download.path());
+    const file = {name: 'codes.json', mimeType: 'application/json', buffer};
+
+    const other = await browser.newContext({locale: 'en'});
+    const phone = await other.newPage();
+    await openSettings(phone);
+    await phone.getByTestId('export-all').click();
+    await expect(phone.getByTestId('codes-result')).toContainText('no saved codes');
+    await phone.getByTestId('import-file').setInputFiles(file);
+    await expect(phone.getByTestId('codes-result')).toHaveText('Added: 2. Already here: 0.');
+    await phone.getByTestId('import-file').setInputFiles(file);
+    await expect(phone.getByTestId('codes-result')).toHaveText('Added: 0. Already here: 2.');
+    // A damaged file changes nothing.
+    await phone.getByTestId('import-file').setInputFiles({...file, buffer: buffer.subarray(0, 200)});
+    await expect(phone.getByTestId('codes-result')).toContainText('Nothing was changed');
+    await phone.getByTestId('btn-back').click();
+    await phone.getByTestId('btn-history').click();
+    await expect(phone.getByTestId('history-item')).toHaveCount(2);
+    await expect(phone.getByTestId('history-label').first()).toHaveText('Shop B');
+    await other.close();
+});

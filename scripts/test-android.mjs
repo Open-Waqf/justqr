@@ -61,8 +61,19 @@ const before = savesACode ? savedCodesOnPhone() : new Set();
 const startedAt = Date.now();
 
 console.log(`▶ Running ${flow} on Just QR Dev (keep the phone unlocked)…`);
-const r = spawnSync(maestro, ['test', '-e', `APP_ID=${APP_ID}`, flow], {stdio: 'inherit', cwd: ROOT, env});
-if (r.status !== 0) {
+const runFlow = (file) =>
+    spawnSync(maestro, ['test', '-e', `APP_ID=${APP_ID}`, file], {stdio: 'inherit', cwd: ROOT, env})
+        .status === 0;
+
+// Maestro cannot share text into an app, so adb does it between two flows.
+function shareOverDraft() {
+    if (!runFlow('maestro/android/flows/07-share-draft.yaml')) return false;
+    const share = `am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT https://open-waqf.org/shared ${APP_ID}`;
+    if (spawnSync('adb', ['shell', share], {stdio: 'ignore', env}).status !== 0) return false;
+    return runFlow('maestro/android/flows/07-share-undo.yaml');
+}
+
+if (!runFlow(flow) || (/suite\.yaml$/.test(flow) && !shareOverDraft())) {
     console.error(
         '\n✖ Some Maestro flows failed (see above). Screenshots of failures are in ~/.maestro/tests/.',
     );

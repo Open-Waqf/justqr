@@ -75,6 +75,16 @@ turn on "USB debugging". Plug the phone in and accept the prompt.
 
 Saved codes go to the phone's `Documents/Just QR` folder.
 
+What Capacitor's plugins do not offer is in `JustQrPlugin.java`: text or a link shared from another
+app (`ACTION_SEND`, `text/plain`) fills in the form, and Print opens Android's print screen with the
+page as `src/styles.css` lays it out for paper.
+
+## Saved data
+
+History is in IndexedDB (`src/lib/store.ts`), one record per code. The file that moves codes to
+another phone is described in `src/lib/backup.ts`. Adding from a file never replaces or deletes a
+code, and a damaged file changes nothing.
+
 ## Release
 
 Unlock the encrypted vault that holds the Android upload key first (it is never in the repo).

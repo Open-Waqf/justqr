@@ -4,6 +4,7 @@
 // Android app: Documents/Just QR, the Android share sheet, text copy, Android's print (native.ts).
 // The files themselves (pngBlob, svgText) are the same everywhere.
 import {CAPTION_FONT, type CaptionLayout, isRtl} from '../lib/caption';
+import type {MessageKey} from '../lib/i18n';
 import type {CodeType} from '../lib/payload';
 import type {Matrix} from '../lib/qr';
 import {type CodeStyle, type Logo, logoRect, scaleFor, toPixels, toSvg} from '../lib/render';
@@ -26,7 +27,7 @@ export interface ExportCode {
  * "just-qr-wifi-2026-11-04-153012": the type, the day and the time to the second, so two codes
  * saved the same day never share a name (one would replace the other).
  */
-export function baseName(type: CodeType, date = new Date()): string {
+export function baseName(type: CodeType | 'history', date = new Date()): string {
     const two = (n: number) => String(n).padStart(2, '0');
     const day = `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
     const time = `${two(date.getHours())}${two(date.getMinutes())}${two(date.getSeconds())}`;
@@ -87,6 +88,10 @@ function download(blob: Blob, name: string) {
 /** 'android' when the file went to the phone's Documents/Just QR folder, 'download' on the web. */
 export type Saved = 'android' | 'download';
 
+/** What to tell the user after a save. */
+export const savedMessage = (where: Saved): MessageKey =>
+    where === 'android' ? 'toast.saved_android' : 'toast.saved';
+
 async function save(blob: Blob, name: string): Promise<Saved> {
     if (isNative()) {
         await saveToDocuments(name, blob);
@@ -98,6 +103,11 @@ async function save(blob: Blob, name: string): Promise<Saved> {
 
 export async function savePng(code: ExportCode): Promise<Saved> {
     return save(await pngBlob(code), `${baseName(code.type)}.png`);
+}
+
+/** The file with every saved code (lib/backup.ts). */
+export function saveBackup(json: string): Promise<Saved> {
+    return save(new Blob([json], {type: 'application/json'}), `${baseName('history')}.json`);
 }
 
 export function saveSvg(code: ExportCode): Promise<Saved> {
