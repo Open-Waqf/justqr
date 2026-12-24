@@ -6,7 +6,7 @@ import './history-page';
 import './make-page';
 import './settings-page';
 import type {MakePage} from './make-page';
-import {onBackButton} from './native';
+import {onBackButton, onSharedText} from './native';
 import {hiddenStyles, LocalizedElement} from './ui';
 
 type Route = 'make' | 'history' | 'settings';
@@ -155,6 +155,9 @@ export class AppRoot extends LocalizedElement {
                 return true;
             }
             return false;
+        });
+        onSharedText((text) => {
+            if (this.make.useSharedText(text) && this.route !== 'make') this.goBack();
         });
     }
 

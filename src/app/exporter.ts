@@ -1,14 +1,14 @@
 // exporter.ts: turns the code on screen into files and hands them to the user.
 //
 // Web: download, Web Share (phones), clipboard, print.
-// Android app: Documents/Just QR, the Android share sheet, text copy, no print (native.ts).
+// Android app: Documents/Just QR, the Android share sheet, text copy, Android's print (native.ts).
 // The files themselves (pngBlob, svgText) are the same everywhere.
 import {CAPTION_FONT, type CaptionLayout, isRtl} from '../lib/caption';
 import type {CodeType} from '../lib/payload';
 import type {Matrix} from '../lib/qr';
 import {type CodeStyle, type Logo, logoRect, scaleFor, toPixels, toSvg} from '../lib/render';
 import {logoImage} from './logo-image';
-import {isNative, saveToDocuments, shareFile} from './native';
+import {isNative, printPage, saveToDocuments, shareFile} from './native';
 
 export interface ExportCode {
     matrix: Matrix;
@@ -104,9 +104,6 @@ export function saveSvg(code: ExportCode): Promise<Saved> {
     return save(new Blob([svgText(code)], {type: 'image/svg+xml'}), `${baseName(code.type)}.svg`);
 }
 
-/** Printing from inside the Android app is not reliable: Share offers it instead. */
-export const canPrint = (): boolean => !isNative();
-
 /** True when this browser can share an image file (most phones; not most desktops). */
 export function canShareFiles(): boolean {
     if (isNative()) return true;
@@ -148,8 +145,12 @@ export async function copy(code: ExportCode): Promise<'image' | 'text'> {
     }
 }
 
-/** Prints the code alone, centred, 8 cm wide (index.html styles #print-area). */
-export function print(code: ExportCode): void {
+/** Printed widths of the code, in centimetres. All fit on A4 and Letter paper. */
+export const PRINT_SIZES = {small: 4, medium: 8, large: 16} as const;
+export type PrintSize = keyof typeof PRINT_SIZES;
+
+/** Prints the code alone, centred, at the given width (styles.css lays out #print-area). */
+export async function print(code: ExportCode, size: PrintSize): Promise<void> {
     let area = document.getElementById('print-area');
     if (!area) {
         area = document.createElement('div');
@@ -159,6 +160,9 @@ export function print(code: ExportCode): void {
     const img = document.createElement('img');
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText(code))}`;
     img.alt = '';
+    img.style.width = `${PRINT_SIZES[size]}cm`;
     area.replaceChildren(img);
-    img.decode().finally(() => window.print());
+    await img.decode().catch(() => {});
+    if (isNative()) await printPage(baseName(code.type));
+    else window.print();
 }

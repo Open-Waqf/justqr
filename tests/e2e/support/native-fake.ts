@@ -45,6 +45,7 @@ const METHODS: Record<string, string[]> = {
     ],
     Share: ['share', 'canShare'],
     SystemBars: ['setStyle', 'show', 'hide', 'setAnimation'],
+    JustQr: ['addListener', 'removeListener', 'print'],
 };
 
 export async function fakeAndroid(page: Page, options: FakeAndroidOptions = {}) {
@@ -142,6 +143,15 @@ export async function nativeCalls(page: Page, plugin?: string): Promise<NativeCa
 export async function nativeFiles(page: Page): Promise<Record<string, string>> {
     // biome-ignore lint/suspicious/noExplicitAny: reading the fake bridge
     return page.evaluate(() => ({...(window as any).__fakeAndroid.files}));
+}
+
+/** Another app shares text with Just QR. */
+export async function shareInto(page: Page, text: string): Promise<number> {
+    return page.evaluate(
+        // biome-ignore lint/suspicious/noExplicitAny: reading the fake bridge
+        (t) => (window as any).__fakeAndroid.fire('JustQr', 'sharedText', {text: t}),
+        text,
+    );
 }
 
 /** Press the Android Back button. Returns how many listeners received it. */

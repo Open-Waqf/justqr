@@ -22,6 +22,7 @@ import {
 } from '../lib/payload';
 import {byteLength, MAX_BYTES, type Matrix, makeMatrix, TooLongError} from '../lib/qr';
 import {toSvg} from '../lib/render';
+import {fromSharedText} from '../lib/shared-text';
 import {
     clearDraft,
     type Draft,
@@ -32,10 +33,11 @@ import {
     type SavedCode,
 } from '../lib/store';
 import {
-    canPrint,
     canShareFiles,
     copy,
     type ExportCode,
+    PRINT_SIZES,
+    type PrintSize,
     print,
     type Saved,
     savePng,
@@ -61,9 +63,10 @@ interface Form {
 }
 
 /** Why the form was replaced as a whole. */
-type Replaced = 'history' | 'new';
+type Replaced = 'history' | 'share' | 'new';
 const REPLACED: Record<Replaced, MessageKey> = {
     history: 'undo.history',
+    share: 'undo.share',
     new: 'undo.new',
 };
 
@@ -91,6 +94,13 @@ const HINT: Record<FieldHint, MessageKey> = {
     'wifi-name-spaces': 'hint.wifi_name_spaces',
     'whatsapp-no-country': 'hint.whatsapp_no_country',
 };
+
+const PRINT_LABEL: Record<PrintSize, MessageKey> = {
+    small: 'print.small',
+    medium: 'print.medium',
+    large: 'print.large',
+};
+const PRINT_CHOICES = Object.keys(PRINT_SIZES) as PrintSize[];
 
 const savedMessage = (where: Saved): MessageKey =>
     where === 'android' ? 'toast.saved_android' : 'toast.saved';
@@ -238,6 +248,36 @@ export class MakePage extends LocalizedElement {
             font-size: 14px;
             white-space: nowrap;
         }
+        dialog {
+            box-sizing: border-box;
+            width: 100%;
+            max-width: 560px;
+            margin: auto auto 0;
+            padding: 16px 16px calc(16px + var(--inset-bottom));
+            border: 0;
+            border-radius: 18px 18px 0 0;
+            background: var(--bg);
+            color: var(--text);
+        }
+        dialog::backdrop {
+            background: rgb(0 0 0 / 0.45);
+        }
+        dialog h2 {
+            margin: 0 0 4px;
+            font-size: 17px;
+        }
+        dialog .seg small {
+            display: block;
+            font-size: 13px;
+            font-weight: 400;
+        }
+        dialog .seg button {
+            min-height: 56px;
+        }
+        dialog .btn {
+            width: 100%;
+            margin-top: 12px;
+        }
         .chips {
             display: flex;
             flex-wrap: wrap;
@@ -372,6 +412,7 @@ export class MakePage extends LocalizedElement {
     /** Contact shows its rarely used fields only on request, so the code stays on screen. */
     @state() private moreContact = false;
     @state() private menuOpen = false;
+    @state() private printSize: PrintSize = 'medium';
     @state() private toast = '';
     private toastTimer = 0;
     private readonly canShare = canShareFiles();
@@ -508,8 +549,30 @@ export class MakePage extends LocalizedElement {
         clearDraft();
     }
 
-    /** Closes the "more" menu if it is open (Android Back button). Returns true if it was. */
+    /** Text or a link sent from another app: shown as a ready code. False if there was nothing in it. */
+    useSharedText(text: string): boolean {
+        const got = fromSharedText(text);
+        if (!got) return false;
+        this.printDialog?.close();
+        this.replaceForm('share', {
+            type: got.type,
+            fields: {...emptyForm(), [got.type]: got.fields},
+            look: DEFAULT_LOOK,
+            caption: '',
+        });
+        return true;
+    }
+
+    private get printDialog(): HTMLDialogElement | null {
+        return this.renderRoot.querySelector('dialog');
+    }
+
+    /** Closes what is open over the screen (Android Back button). Returns true if something was. */
     closeMenu(): boolean {
+        if (this.printDialog?.open) {
+            this.printDialog.close();
+            return true;
+        }
         if (!this.menuOpen) return false;
         this.menuOpen = false;
         return true;
@@ -819,18 +882,71 @@ export class MakePage extends LocalizedElement {
                                   ? ('toast.copied' as const)
                                   : ('toast.copied_text' as const),
                           )}
-                          ${
-                              canPrint()
-                                  ? item('menu-print', 'action.print', () => {
-                                        print(code);
-                                        return null;
-                                    })
-                                  : nothing
-                          }
+                          <button
+                              role="menuitem"
+                              id="menu-print" data-testid="menu-print"
+                              @click=${() => {
+                                  this.menuOpen = false;
+                                  this.printDialog?.showModal();
+                              }}
+                          >${t('action.print')}</button>
                       </div>`
                     : nothing
             }
         </div>`;
+    }
+
+    private renderPrint(code: ExportCode | null): TemplateResult {
+        const onKey = (e: KeyboardEvent) => {
+            const step = radioStep(e, this);
+            if (!step) return;
+            this.printSize = nextOf(PRINT_CHOICES, this.printSize, step);
+            this.updateComplete.then(() =>
+                this.renderRoot
+                    .querySelector<HTMLElement>(`[data-testid="print-${this.printSize}"]`)
+                    ?.focus(),
+            );
+        };
+        return html`<dialog
+            data-testid="print-dialog"
+            aria-labelledby="print-title"
+            @click=${(e: Event) => {
+                // A tap beside the sheet lands on the dialog element itself.
+                if (e.target === e.currentTarget) this.printDialog?.close();
+            }}
+        >
+            <h2 id="print-title">${t('action.print')}</h2>
+            <label id="print-size-label">${t('print.size')}</label>
+            <div class="seg" role="radiogroup" aria-labelledby="print-size-label" @keydown=${onKey}>
+                ${PRINT_CHOICES.map(
+                    (size) =>
+                        html`<button
+                            role="radio"
+                            data-testid=${`print-${size}`}
+                            aria-checked=${size === this.printSize ? 'true' : 'false'}
+                            tabindex=${size === this.printSize ? 0 : -1}
+                            @click=${() => {
+                                this.printSize = size;
+                            }}
+                        >
+                            ${t(PRINT_LABEL[size])}<small>${t('print.cm', {n: PRINT_SIZES[size]})}</small>
+                        </button>`,
+                )}
+            </div>
+            <p class="help">${t('print.next')}</p>
+            <button
+                class="btn primary"
+                id="print-go" data-testid="print-go"
+                @click=${() => {
+                    this.printDialog?.close();
+                    if (code)
+                        void this.run(async () => {
+                            await print(code, this.printSize);
+                            return null;
+                        });
+                }}
+            >${t('action.print')}</button>
+        </dialog>`;
     }
 
     private renderPreview(p: Preview): TemplateResult {
@@ -902,7 +1018,7 @@ export class MakePage extends LocalizedElement {
                     this.look = e.detail;
                 }}
             ></jq-style>
-            ${this.renderBar(this.exportCode(p))}
+            ${this.renderBar(this.exportCode(p))} ${this.renderPrint(this.exportCode(p))}
         `;
     }
 }

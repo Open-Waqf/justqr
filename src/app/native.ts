@@ -3,13 +3,27 @@
 // - Save writes into the phone's Documents/Just QR folder. Android 11+ asks for no permission;
 //   Android 10 and older ask once for storage access.
 // - Share opens the Android share sheet with the PNG.
+// - Text shared from another app arrives here (JustQrPlugin.java), and Print opens Android's
+//   print screen.
 // - The Back button closes the open menu or screen, then leaves the app.
 // - The system bar icons follow the app's theme, so they stay visible.
 import {App} from '@capacitor/app';
-import {Capacitor, SystemBars, SystemBarsStyle} from '@capacitor/core';
+import {
+    Capacitor,
+    type PluginListenerHandle,
+    registerPlugin,
+    SystemBars,
+    SystemBarsStyle,
+} from '@capacitor/core';
 import {Directory, Filesystem} from '@capacitor/filesystem';
 import {Share} from '@capacitor/share';
 import type {Theme} from '../lib/theme';
+
+interface JustQrPlugin {
+    print(options: {name: string}): Promise<void>;
+    addListener(event: 'sharedText', cb: (data: {text: string}) => void): Promise<PluginListenerHandle>;
+}
+const JustQr = registerPlugin<JustQrPlugin>('JustQr');
 
 export const FOLDER = 'Just QR';
 
@@ -84,6 +98,15 @@ export async function shareFile(name: string, blob: Blob): Promise<boolean> {
         if (/cancel/i.test(String((e as Error)?.message ?? e))) return false;
         throw e;
     }
+}
+
+/** Android's print screen, for the page as it looks on paper (styles.css, @media print). */
+export const printPage = (name: string): Promise<void> => JustQr.print({name});
+
+/** Calls back with text shared from another app, also when that share started this app. */
+export function onSharedText(use: (text: string) => void): void {
+    if (!isNative()) return;
+    void JustQr.addListener('sharedText', ({text}) => use(text));
 }
 
 /** System bar icons: dark on light themes, light on dark ones. "system" follows the phone. */

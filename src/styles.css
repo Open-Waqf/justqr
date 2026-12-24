@@ -96,7 +96,7 @@ body {
     display: none !important;
 }
 
-/* Printing shows only the code, centred, 8 cm wide (src/app/exporter.ts fills #print-area). */
+/* Printing shows only the code, centred (src/app/exporter.ts fills #print-area and sets the width). */
 #print-area {
     display: none;
 }
@@ -112,8 +112,7 @@ body {
         padding-top: 2cm;
     }
     #print-area img {
-        /* 8 cm wide; taller when there is a caption under the code. */
-        width: 8cm;
+        /* Taller than wide when there is a caption under the code. */
         height: auto;
     }
 }

@@ -73,9 +73,13 @@ test('Print shows only the code and opens the print dialog', async ({page}) => {
     await withCode(page);
     await page.getByTestId('btn-more').click();
     await page.getByTestId('menu-print').click();
+    await page.getByTestId('print-large').click();
+    await page.getByTestId('print-go').click();
     await expect.poll(() => page.evaluate(() => (window as unknown as {printed: number}).printed)).toBe(1);
     await page.emulateMedia({media: 'print'});
     await expect(page.locator('#print-area img')).toBeVisible();
+    // 16 cm at 96 px per inch.
+    expect((await page.locator('#print-area img').boundingBox())!.width).toBeCloseTo((16 / 2.54) * 96, 0);
     await expect(page.locator('jq-app')).toBeHidden();
     expect(await readCode(page.locator('#print-area img'))).toBe(LINK);
 });

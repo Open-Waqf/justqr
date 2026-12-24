@@ -1,7 +1,7 @@
 // The Android app's own behaviour, with the fake bridge (support/native-fake.ts).
 // Real Android (share sheet, files on the phone, system bars) is checked by the Maestro flows.
 import {decodePngFile} from '../support/decode';
-import {fakeAndroid, nativeCalls, nativeFiles, pressBack} from './support/native-fake';
+import {fakeAndroid, nativeCalls, nativeFiles, pressBack, shareInto} from './support/native-fake';
 import {expect, openApp, type Page, test} from './support/test';
 
 const LINK = 'https://open-waqf.org/menu';
@@ -77,12 +77,11 @@ test('Android 10 and older: saying no to storage access explains what to do, and
     await expect(page.getByTestId('history-empty')).toBeVisible();
 });
 
-test('Copy copies the text, and there is no Print in the app', async ({page, context}) => {
+test('Copy copies the text', async ({page, context}) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await fakeAndroid(page);
     await withCode(page);
     await page.getByTestId('btn-more').click();
-    await expect(page.getByTestId('menu-print')).toHaveCount(0);
     await page.getByTestId('menu-copy').click();
     await expect(page.getByTestId('toast')).toHaveText('Copied as text');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(LINK);
@@ -172,4 +171,50 @@ test('the Android app shows no Google Play link in Settings', async ({page}) => 
     await page.getByTestId('btn-settings').click();
     await expect(page.getByTestId('privacy')).toBeVisible();
     await expect(page.getByTestId('play-link')).toHaveCount(0);
+});
+
+test('a link shared from another app is a ready code; Undo brings back what was typed', async ({page}) => {
+    await fakeAndroid(page);
+    await openApp(page);
+    await page.getByTestId('f-url').fill('half-typed.org');
+    await page.getByTestId('btn-settings').click();
+    expect(await shareInto(page, 'Noor Cafe\nhttps://open-waqf.org/menu')).toBe(1);
+    // Back on Make, whatever screen was open.
+    await expect(page.getByTestId('f-url')).toBeVisible();
+    await expect(page.getByTestId('f-url')).toHaveValue(LINK);
+    await expect(page.getByTestId('preview-img')).toBeVisible();
+    await page.getByTestId('replaced-undo').click();
+    await expect(page.getByTestId('f-url')).toHaveValue('half-typed.org');
+});
+
+test('shared text without a link opens as Text, with nothing to undo in an empty app', async ({page}) => {
+    await fakeAndroid(page);
+    await openApp(page);
+    await shareInto(page, 'Table 4');
+    await expect(page.getByTestId('f-text')).toHaveValue('Table 4');
+    await expect(page.getByTestId('replaced')).toHaveCount(0);
+    await shareInto(page, '   ');
+    await expect(page.getByTestId('f-text')).toHaveValue('Table 4');
+});
+
+test('Print opens the Android print screen with the code at the chosen size; Back closes the sheet', async ({
+    page,
+}) => {
+    await fakeAndroid(page);
+    await withCode(page);
+    await page.getByTestId('btn-more').click();
+    await page.getByTestId('menu-print').click();
+    await expect(page.getByTestId('print-dialog')).toBeVisible();
+    await pressBack(page);
+    await expect(page.getByTestId('print-dialog')).toBeHidden();
+    await page.getByTestId('btn-more').click();
+    await page.getByTestId('menu-print').click();
+    await page.getByTestId('print-small').click();
+    await page.getByTestId('print-go').click();
+    await expect
+        .poll(async () => (await nativeCalls(page, 'JustQr')).filter((c) => c.method === 'print').length)
+        .toBe(1);
+    await expect(page.locator('#print-area img')).toHaveAttribute('style', /width: 4cm/);
+    await page.getByTestId('btn-history').click();
+    await expect(page.getByTestId('history-item')).toHaveCount(1);
 });

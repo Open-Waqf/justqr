@@ -30,7 +30,7 @@ const source = fs.readFileSync(I18N, 'utf8');
 // Every `const XX_MESSAGES = { ... };` block, with the keys it defines itself.
 function blocks() {
     const out = {};
-    for (const m of source.matchAll(/const (\w+)_MESSAGES = \{([\s\S]*?)\n\}( as const)?;/g)) {
+    for (const m of source.matchAll(/const (\w+)_MESSAGES(?:: Messages)? = \{([\s\S]*?)\n\}( as const)?;/g)) {
         const lang = m[1].toLowerCase();
         const entries = [];
         for (const e of m[2].matchAll(
@@ -65,12 +65,43 @@ const placeholders = (t) =>
 // format names that stay in Latin letters everywhere are allowed.
 const KEEP_LATIN =
     /\b(Just|QR|Open|Waqf|PNG|SVG|SMS|Wi-Fi|WPA|WPA2|WPA3|WEP|vCard|Android|OLED|px|https?)\b/g;
+// Words that really are the same as in English in that language (checked one by one).
+const SAME = {
+    ar: ['make.type.whatsapp'],
+    fr: [
+        'make.type.contact',
+        'make.type.whatsapp',
+        'field.org',
+        'field.message',
+        'style.title',
+        'style.fg',
+        'style.logo',
+        'settings.version',
+    ],
+    es: ['make.type.whatsapp', 'style.logo'],
+    it: [
+        'make.type.link',
+        'make.type.email',
+        'make.type.whatsapp',
+        'field.url',
+        'field.password',
+        'field.email',
+        'style.logo',
+        'settings.privacy',
+    ],
+};
 const looksUntranslated = (t, en) =>
     t === en && /[A-Za-z]{3,}/.test(t.replace(/\{\{\w+\}\}/g, '').replace(KEEP_LATIN, ''));
 
 const all = blocks();
-if (!all.en) {
-    console.error('✖ Could not find EN_MESSAGES in src/lib/i18n.ts');
+// Every language in LOCALES must be found, so a change in how the blocks are written can
+// never leave a language unchecked in silence.
+const wanted = [
+    ...(source.match(/LOCALES: readonly Locale\[\] = \[([^\]]*)\]/)?.[1] ?? '').matchAll(/'(\w+)'/g),
+];
+const lost = wanted.map((m) => m[1]).filter((l) => !all[l]);
+if (!all.en || !wanted.length || lost.length) {
+    console.error(`✖ Could not find the texts of ${lost.join(', ') || 'the app'} in src/lib/i18n.ts`);
     process.exit(1);
 }
 const en = new Map(all.en);
@@ -95,7 +126,8 @@ for (const [lang, entries] of Object.entries(all)) {
                 hard.push(
                     `${lang}: "${k}" uses {{${placeholders(v)}}} but English only has {{${placeholders(en.get(k))}}}`,
                 );
-            } else if (looksUntranslated(v, en.get(k))) found.untranslated.push(`${lang}:${k}`);
+            } else if (!SAME[lang]?.includes(k) && looksUntranslated(v, en.get(k)))
+                found.untranslated.push(`${lang}:${k}`);
         }
     }
     if (lang !== 'en') for (const k of en.keys()) if (!seen.has(k)) found.missing.push(`${lang}:${k}`);

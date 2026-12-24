@@ -148,6 +148,13 @@ const EN_MESSAGES = {
     'nav.new': 'New',
     'undo.new': 'New code started.',
     'undo.history': 'Opened from History.',
+    'undo.share': 'Filled in from another app.',
+    'print.size': 'Printed size',
+    'print.small': 'Small',
+    'print.medium': 'Medium',
+    'print.large': 'Large',
+    'print.cm': '{{n}} cm',
+    'print.next': 'Next, choose a printer or “Save as PDF”.',
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;
@@ -286,6 +293,13 @@ const AR_MESSAGES: Messages = {
     'nav.new': 'جديد',
     'undo.new': 'بدأت رمزًا جديدًا.',
     'undo.history': 'فُتح من السجل.',
+    'undo.share': 'تمت التعبئة من تطبيق آخر.',
+    'print.size': 'حجم الطباعة',
+    'print.small': 'صغير',
+    'print.medium': 'متوسط',
+    'print.large': 'كبير',
+    'print.cm': '{{n}} سم',
+    'print.next': 'بعد ذلك اختر طابعة أو «حفظ بتنسيق PDF».',
 };
 
 const FR_MESSAGES: Messages = {
@@ -429,6 +443,13 @@ const FR_MESSAGES: Messages = {
     'nav.new': 'Nouveau',
     'undo.new': 'Nouveau code commencé.',
     'undo.history': 'Ouvert depuis l’historique.',
+    'undo.share': 'Rempli depuis une autre application.',
+    'print.size': 'Taille imprimée',
+    'print.small': 'Petit',
+    'print.medium': 'Moyen',
+    'print.large': 'Grand',
+    'print.cm': '{{n}} cm',
+    'print.next': 'Ensuite, choisissez une imprimante ou « Enregistrer au format PDF ».',
 };
 
 const ES_MESSAGES: Messages = {
@@ -572,6 +593,13 @@ const ES_MESSAGES: Messages = {
     'nav.new': 'Nuevo',
     'undo.new': 'Código nuevo empezado.',
     'undo.history': 'Abierto desde el historial.',
+    'undo.share': 'Rellenado desde otra aplicación.',
+    'print.size': 'Tamaño impreso',
+    'print.small': 'Pequeño',
+    'print.medium': 'Mediano',
+    'print.large': 'Grande',
+    'print.cm': '{{n}} cm',
+    'print.next': 'Después, elige una impresora o «Guardar como PDF».',
 };
 
 const IT_MESSAGES: Messages = {
@@ -714,6 +742,13 @@ const IT_MESSAGES: Messages = {
     'nav.new': 'Nuovo',
     'undo.new': 'Nuovo codice iniziato.',
     'undo.history': 'Aperto dalla cronologia.',
+    'undo.share': 'Compilato da un’altra app.',
+    'print.size': 'Dimensione di stampa',
+    'print.small': 'Piccolo',
+    'print.medium': 'Medio',
+    'print.large': 'Grande',
+    'print.cm': '{{n}} cm',
+    'print.next': 'Poi scegli una stampante o «Salva come PDF».',
 };
 
 const MESSAGES: Record<Locale, Messages> = {
