@@ -100,3 +100,50 @@ test('a draft saved by the previous version (no WhatsApp, no caption) comes back
     await expect(page.getByTestId('f-url')).toHaveValue('open-waqf.org/old');
     await expect(page.getByTestId('caption-add')).toBeVisible();
 });
+
+test('opening a saved code over half typed text can be undone', async ({page}) => {
+    await openApp(page);
+    await page.getByTestId('f-url').fill('a.org');
+    await Promise.all([page.waitForEvent('download'), page.getByTestId('btn-save').click()]);
+    await page.getByTestId('f-url').fill('half-typed.org');
+    await page.getByTestId('caption-add').click();
+    await page.getByTestId('f-caption').fill('Not saved yet');
+    await page.getByTestId('btn-history').click();
+    await page.getByTestId('history-open').click();
+    await expect(page.getByTestId('f-url')).toHaveValue('a.org');
+    await page.getByTestId('replaced-undo').click();
+    await expect(page.getByTestId('f-url')).toHaveValue('half-typed.org');
+    await expect(page.getByTestId('f-caption')).toHaveValue('Not saved yet');
+    await expect(page.getByTestId('replaced')).toHaveCount(0);
+});
+
+test('New empties the text, the caption and the style, and can be undone', async ({page}) => {
+    await openApp(page);
+    await expect(page.getByTestId('btn-new')).toHaveCount(0); // nothing to clear yet
+    await page.getByTestId('f-url').fill('a.org');
+    await page.getByTestId('caption-add').click();
+    await page.getByTestId('f-caption').fill('Menu');
+    await page.getByTestId('style-toggle').click();
+    await page.getByTestId('style-fg').fill('#0b3d3a');
+    await page.getByTestId('btn-new').click();
+    await expect(page.getByTestId('f-url')).toHaveValue('');
+    await expect(page.getByTestId('f-caption')).toHaveCount(0);
+    await expect(page.getByTestId('style-toggle')).toContainText('Default');
+    await expect(page.getByTestId('btn-new')).toHaveCount(0);
+    await page.getByTestId('replaced-undo').click();
+    await expect(page.getByTestId('f-url')).toHaveValue('a.org');
+    await expect(page.getByTestId('f-caption')).toHaveValue('Menu');
+    await expect(page.getByTestId('style-toggle')).toContainText('Custom');
+});
+
+test('the title lines up with the content below it @rtl', async ({page}) => {
+    await openApp(page);
+    const edge = async (id: string) => {
+        const box = (await page.getByTestId(id).boundingBox())!;
+        const rtl = (await page.locator('html').getAttribute('dir')) === 'rtl';
+        return rtl ? box.x + box.width : box.x;
+    };
+    const title = (await page.locator('jq-app h1').boundingBox())!;
+    const rtl = (await page.locator('html').getAttribute('dir')) === 'rtl';
+    expect(Math.abs((rtl ? title.x + title.width : title.x) - (await edge('type-link')))).toBeLessThan(1);
+});

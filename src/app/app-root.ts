@@ -36,7 +36,8 @@ export class AppRoot extends LocalizedElement {
             display: flex;
             align-items: center;
             gap: 4px;
-            padding: 6px 8px 6px 16px;
+            padding-block: 6px;
+            padding-inline: 16px 8px;
         }
         header.sub {
             padding-inline-start: 4px;
@@ -46,6 +47,19 @@ export class AppRoot extends LocalizedElement {
             font-size: 20px;
             font-weight: 650;
             margin: 0;
+        }
+        .new {
+            min-height: 44px;
+            padding: 0 10px;
+            border: 0;
+            border-radius: 22px;
+            background: none;
+            color: var(--accent);
+            font: inherit;
+            font-size: 15px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
         }
         .icon {
             width: 44px;
@@ -58,7 +72,8 @@ export class AppRoot extends LocalizedElement {
             place-items: center;
             cursor: pointer;
         }
-        .icon:focus-visible {
+        .icon:focus-visible,
+        .new:focus-visible {
             outline: 2px solid var(--accent);
             outline-offset: 2px;
         }
@@ -109,6 +124,8 @@ export class AppRoot extends LocalizedElement {
     private onUpdate = (e: Event) => {
         this.applyUpdate = (e as CustomEvent<{apply: () => void}>).detail.apply;
     };
+    /** Something is typed or styled on the Make screen, so "New" has something to clear. */
+    @state() private filled = false;
     @query('jq-make') private make!: MakePage;
 
     private onHash = () => {
@@ -170,6 +187,11 @@ export class AppRoot extends LocalizedElement {
                               </button>
                               <h1>${this.route === 'history' ? t('history.title') : t('settings.title')}</h1>`
                         : html`<h1>Just QR</h1>
+                              ${
+                                  this.filled
+                                      ? html`<button class="new" id="btn-new" data-testid="btn-new" @click=${() => this.make.startFresh()}>+ ${t('nav.new')}</button>`
+                                      : nothing
+                              }
                               <button class="icon" id="btn-history" data-testid="btn-history" aria-label=${t('history.title')} @click=${() => this.open('history')}>
                                   <svg viewBox="0 0 24 24" aria-hidden="true">
                                       <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" />
@@ -192,7 +214,12 @@ export class AppRoot extends LocalizedElement {
                     : nothing
             }
             <main data-testid="app">
-                <jq-make ?hidden=${sub}></jq-make>
+                <jq-make
+                    ?hidden=${sub}
+                    @jq-filled=${(e: CustomEvent<boolean>) => {
+                        this.filled = e.detail;
+                    }}
+                ></jq-make>
                 ${this.route === 'history' ? html`<jq-history @open-code=${this.openCode}></jq-history>` : nothing}
                 ${this.route === 'settings' ? html`<jq-settings></jq-settings>` : nothing}
             </main>

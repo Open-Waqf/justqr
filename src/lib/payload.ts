@@ -60,6 +60,13 @@ export function emptyFields<T extends CodeType>(type: T): FieldsByType[T] {
     return all[type];
 }
 
+/** True when nothing was typed or changed in these fields. */
+export function isEmptyFields<T extends CodeType>(type: T, fields: FieldsByType[T]): boolean {
+    return Object.entries(emptyFields(type)).every(
+        ([key, empty]) => (fields as unknown as Record<string, unknown>)[key] === empty,
+    );
+}
+
 /** "example.com/menu" becomes "https://example.com/menu". Anything with a scheme stays as typed. */
 export function normalizeUrl(value: string): string {
     const url = value.trim();

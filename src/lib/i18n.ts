@@ -145,6 +145,9 @@ const EN_MESSAGES = {
     'update.ready': 'A new version is ready.',
     'update.apply': 'Update',
     'toast.saved_android': 'Saved in Documents/Just QR',
+    'nav.new': 'New',
+    'undo.new': 'New code started.',
+    'undo.history': 'Opened from History.',
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;
@@ -280,6 +283,9 @@ const AR_MESSAGES: Messages = {
     'update.ready': 'إصدار جديد جاهز.',
     'update.apply': 'تحديث',
     'toast.saved_android': 'تم الحفظ في Documents/Just QR',
+    'nav.new': 'جديد',
+    'undo.new': 'بدأت رمزًا جديدًا.',
+    'undo.history': 'فُتح من السجل.',
 };
 
 const FR_MESSAGES: Messages = {
@@ -420,6 +426,9 @@ const FR_MESSAGES: Messages = {
     'update.ready': 'Une nouvelle version est prête.',
     'update.apply': 'Mettre à jour',
     'toast.saved_android': 'Enregistré dans Documents/Just QR',
+    'nav.new': 'Nouveau',
+    'undo.new': 'Nouveau code commencé.',
+    'undo.history': 'Ouvert depuis l’historique.',
 };
 
 const ES_MESSAGES: Messages = {
@@ -560,6 +569,9 @@ const ES_MESSAGES: Messages = {
     'update.ready': 'Hay una versión nueva lista.',
     'update.apply': 'Actualizar',
     'toast.saved_android': 'Guardado en Documents/Just QR',
+    'nav.new': 'Nuevo',
+    'undo.new': 'Código nuevo empezado.',
+    'undo.history': 'Abierto desde el historial.',
 };
 
 const IT_MESSAGES: Messages = {
@@ -699,6 +711,9 @@ const IT_MESSAGES: Messages = {
     'update.ready': 'È pronta una nuova versione.',
     'update.apply': 'Aggiorna',
     'toast.saved_android': 'Salvato in Documents/Just QR',
+    'nav.new': 'Nuovo',
+    'undo.new': 'Nuovo codice iniziato.',
+    'undo.history': 'Aperto dalla cronologia.',
 };
 
 const MESSAGES: Record<Locale, Messages> = {

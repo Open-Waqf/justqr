@@ -2,7 +2,14 @@ import {css, html, nothing, type TemplateResult} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
 import {CAPTION_MAX, type CaptionLayout} from '../lib/caption';
 import {type MessageKey, t} from '../lib/i18n';
-import {DEFAULT_LOOK, effectiveEc, type Look, type LookWarning, lookWarnings} from '../lib/look';
+import {
+    DEFAULT_LOOK,
+    effectiveEc,
+    isDefaultLook,
+    type Look,
+    type LookWarning,
+    lookWarnings,
+} from '../lib/look';
 import {
     buildPayload,
     CODE_TYPES,
@@ -11,6 +18,7 @@ import {
     type FieldHint,
     type FieldsByType,
     fieldHints,
+    isEmptyFields,
 } from '../lib/payload';
 import {byteLength, MAX_BYTES, type Matrix, makeMatrix, TooLongError} from '../lib/qr';
 import {toSvg} from '../lib/render';
@@ -40,6 +48,24 @@ import './style-panel';
 import {formStyles, LocalizedElement, nextOf, radioStep, typeLabel} from './ui';
 
 type AllFields = {[T in CodeType]: FieldsByType[T]};
+
+const emptyForm = (): AllFields =>
+    Object.fromEntries(CODE_TYPES.map((k) => [k, emptyFields(k)])) as AllFields;
+
+/** Everything on the Make screen, kept in memory so "Undo" can bring it back. */
+interface Form {
+    type: CodeType;
+    fields: AllFields;
+    look: Look;
+    caption: string;
+}
+
+/** Why the form was replaced as a whole. */
+type Replaced = 'history' | 'new';
+const REPLACED: Record<Replaced, MessageKey> = {
+    history: 'undo.history',
+    new: 'undo.new',
+};
 
 const HONEST: Record<CodeType, MessageKey> = {
     link: 'make.honest.link',
@@ -337,9 +363,7 @@ export class MakePage extends LocalizedElement {
     ];
 
     @state() private type: CodeType = 'link';
-    @state() private fields: AllFields = Object.fromEntries(
-        CODE_TYPES.map((k) => [k, emptyFields(k)]),
-    ) as AllFields;
+    @state() private fields: AllFields = emptyForm();
     @state() private look: Look = DEFAULT_LOOK;
     /** Text under the code in the saved image (optional, the same for every type). */
     @state() private caption = '';
@@ -362,6 +386,9 @@ export class MakePage extends LocalizedElement {
 
     /** Shows "Back where you left off" after a draft came back. */
     @state() private restored = false;
+    /** What the form held before it was replaced (a code opened, "New"), until the next save. */
+    @state() private undo: {why: Replaced; before: Form} | null = null;
+    private wasFilled = false;
     private draftTimer = 0;
     private draftReady = false;
     // The phone may kill a background app any moment: write the draft at once when the app
@@ -396,7 +423,50 @@ export class MakePage extends LocalizedElement {
             clearTimeout(this.draftTimer);
             this.draftTimer = window.setTimeout(() => this.saveDraft(), 800);
         }
+        // The "New" button at the top (app-root.ts) shows only when there is something to clear.
+        if (this.filled !== this.wasFilled) {
+            this.wasFilled = this.filled;
+            this.dispatchEvent(
+                new CustomEvent('jq-filled', {detail: this.filled, bubbles: true, composed: true}),
+            );
+        }
     }
+
+    /** True when anything was typed, in any type, or the style was changed. */
+    private get filled(): boolean {
+        return (
+            !!this.caption ||
+            !isDefaultLook(this.look) ||
+            CODE_TYPES.some((k) => !isEmptyFields(k, this.fields[k] as never))
+        );
+    }
+
+    /**
+     * Puts a whole new form on screen. What was there can be brought back with "Undo", so
+     * nothing half typed is ever lost without a way back.
+     */
+    private replaceForm(why: Replaced, next: Form): void {
+        const {type, fields, look, caption} = this;
+        this.undo = this.filled ? {why, before: {type, fields, look, caption}} : null;
+        this.showForm(next);
+    }
+
+    private showForm(form: Form): void {
+        this.restored = false;
+        this.type = form.type;
+        this.fields = form.fields;
+        this.look = form.look;
+        this.caption = form.caption;
+        this.showCaption = false;
+        this.moreContact = false;
+        this.menuOpen = false;
+    }
+
+    private undoReplace = () => {
+        if (!this.undo) return;
+        this.showForm(this.undo.before);
+        this.undo = null;
+    };
 
     private draft(): Draft {
         return {
@@ -431,15 +501,9 @@ export class MakePage extends LocalizedElement {
         this.draftReady = true;
     }
 
-    /** "Start fresh": forgets the draft and empties every field. */
-    private startFresh(): void {
-        this.restored = false;
-        this.type = 'link';
-        this.fields = Object.fromEntries(CODE_TYPES.map((k) => [k, emptyFields(k)])) as AllFields;
-        this.look = DEFAULT_LOOK;
-        this.caption = '';
-        this.showCaption = false;
-        this.moreContact = false;
+    /** "New" and "Start fresh": forgets the draft and empties every field and the style. */
+    startFresh(): void {
+        this.replaceForm('new', {type: 'link', fields: emptyForm(), look: DEFAULT_LOOK, caption: ''});
         clearTimeout(this.draftTimer);
         clearDraft();
     }
@@ -453,14 +517,12 @@ export class MakePage extends LocalizedElement {
 
     /** Shows a saved code again, ready to edit. Any change is saved as a new code. */
     load(code: SavedCode): void {
-        this.restored = false;
-        this.type = code.type;
-        this.fields = {...this.fields, [code.type]: {...code.fields}};
-        this.look = code.look;
-        this.caption = code.caption;
-        this.showCaption = false;
-        this.moreContact = false;
-        this.menuOpen = false;
+        this.replaceForm('history', {
+            type: code.type,
+            fields: {...this.fields, [code.type]: {...code.fields}},
+            look: code.look,
+            caption: code.caption,
+        });
     }
 
     private persisted = false;
@@ -674,6 +736,7 @@ export class MakePage extends LocalizedElement {
             const done = await action();
             if (done === false) return; // the user backed out (closed the share sheet)
             await this.remember();
+            this.undo = null;
             if (done) this.say(done);
         } catch (e) {
             this.say(e instanceof StorageDeniedError ? 'toast.save_denied' : 'toast.failed');
@@ -804,6 +867,14 @@ export class MakePage extends LocalizedElement {
                     ? html`<p class="restored" role="status" id="draft-restored" data-testid="draft-restored">
                           <span>${t('draft.restored')}</span>
                           <button id="draft-fresh" data-testid="draft-fresh" @click=${this.startFresh}>${t('draft.fresh')}</button>
+                      </p>`
+                    : nothing
+            }
+            ${
+                this.undo
+                    ? html`<p class="restored" role="status" data-testid="replaced">
+                          <span>${t(REPLACED[this.undo.why])}</span>
+                          <button id="replaced-undo" data-testid="replaced-undo" @click=${this.undoReplace}>${t('history.undo')}</button>
                       </p>`
                     : nothing
             }
