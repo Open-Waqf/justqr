@@ -155,6 +155,22 @@ const EN_MESSAGES = {
     'print.large': 'Large',
     'print.cm': '{{n}} cm',
     'print.next': 'Next, choose a printer or “Save as PDF”.',
+    'make.type.event': 'Event',
+    'make.type.place': 'Place',
+    'make.type.more': 'More',
+    'make.honest.event': 'This code holds your event directly.',
+    'make.honest.place': 'This code holds your place directly.',
+    'field.event_title': 'Title',
+    'field.starts': 'Starts',
+    'field.ends': 'Ends (optional)',
+    'field.all_day': 'All day',
+    'field.event_place': 'Place (optional)',
+    'field.note': 'Note (optional)',
+    'field.map': 'Map link or coordinates',
+    'field.map_help': 'In your maps app, copy the link or the numbers, then paste here.',
+    'hint.event_end': 'The end is before the start, so the code leaves it out.',
+    'hint.place_unknown':
+        'This is not a map link or coordinates. Paste a link, or numbers like 33.5731, -7.5898.',
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;
@@ -300,6 +316,21 @@ const AR_MESSAGES: Messages = {
     'print.large': 'كبير',
     'print.cm': '{{n}} سم',
     'print.next': 'بعد ذلك اختر طابعة أو «حفظ بتنسيق PDF».',
+    'make.type.event': 'موعد',
+    'make.type.place': 'مكان',
+    'make.type.more': 'المزيد',
+    'make.honest.event': 'هذا الرمز يحمل موعدك مباشرة.',
+    'make.honest.place': 'هذا الرمز يحمل مكانك مباشرة.',
+    'field.event_title': 'العنوان',
+    'field.starts': 'يبدأ',
+    'field.ends': 'ينتهي (اختياري)',
+    'field.all_day': 'طوال اليوم',
+    'field.event_place': 'المكان (اختياري)',
+    'field.note': 'ملاحظة (اختياري)',
+    'field.map': 'رابط الخريطة أو الإحداثيات',
+    'field.map_help': 'انسخ الرابط أو الأرقام من تطبيق الخرائط ثم الصقها هنا.',
+    'hint.event_end': 'النهاية قبل البداية، لذلك لا يحملها الرمز.',
+    'hint.place_unknown': 'هذا ليس رابط خريطة ولا إحداثيات. الصق رابطًا، أو أرقامًا مثل ‎33.5731, -7.5898‎.',
 };
 
 const FR_MESSAGES: Messages = {
@@ -450,6 +481,23 @@ const FR_MESSAGES: Messages = {
     'print.large': 'Grand',
     'print.cm': '{{n}} cm',
     'print.next': 'Ensuite, choisissez une imprimante ou « Enregistrer au format PDF ».',
+    'make.type.event': 'Événement',
+    'make.type.place': 'Lieu',
+    'make.type.more': 'Plus',
+    'make.honest.event': 'Ce code contient votre événement directement.',
+    'make.honest.place': 'Ce code contient votre lieu directement.',
+    'field.event_title': 'Titre',
+    'field.starts': 'Début',
+    'field.ends': 'Fin (facultatif)',
+    'field.all_day': 'Toute la journée',
+    'field.event_place': 'Lieu (facultatif)',
+    'field.note': 'Note (facultatif)',
+    'field.map': 'Lien de carte ou coordonnées',
+    'field.map_help':
+        'Dans votre application de cartes, copiez le lien ou les chiffres, puis collez-les ici.',
+    'hint.event_end': 'La fin est avant le début : le code ne la contient pas.',
+    'hint.place_unknown':
+        'Ce n’est ni un lien de carte ni des coordonnées. Collez un lien, ou des chiffres comme 33.5731, -7.5898.',
 };
 
 const ES_MESSAGES: Messages = {
@@ -600,6 +648,22 @@ const ES_MESSAGES: Messages = {
     'print.large': 'Grande',
     'print.cm': '{{n}} cm',
     'print.next': 'Después, elige una impresora o «Guardar como PDF».',
+    'make.type.event': 'Evento',
+    'make.type.place': 'Lugar',
+    'make.type.more': 'Más',
+    'make.honest.event': 'Este código contiene tu evento directamente.',
+    'make.honest.place': 'Este código contiene tu lugar directamente.',
+    'field.event_title': 'Título',
+    'field.starts': 'Empieza',
+    'field.ends': 'Termina (opcional)',
+    'field.all_day': 'Todo el día',
+    'field.event_place': 'Lugar (opcional)',
+    'field.note': 'Nota (opcional)',
+    'field.map': 'Enlace del mapa o coordenadas',
+    'field.map_help': 'En tu aplicación de mapas, copia el enlace o los números y pégalos aquí.',
+    'hint.event_end': 'El final es anterior al inicio, así que el código no lo incluye.',
+    'hint.place_unknown':
+        'Esto no es un enlace de mapa ni unas coordenadas. Pega un enlace, o números como 33.5731, -7.5898.',
 };
 
 const IT_MESSAGES: Messages = {
@@ -749,6 +813,22 @@ const IT_MESSAGES: Messages = {
     'print.large': 'Grande',
     'print.cm': '{{n}} cm',
     'print.next': 'Poi scegli una stampante o «Salva come PDF».',
+    'make.type.event': 'Evento',
+    'make.type.place': 'Luogo',
+    'make.type.more': 'Altro',
+    'make.honest.event': 'Questo codice contiene direttamente il tuo evento.',
+    'make.honest.place': 'Questo codice contiene direttamente il tuo luogo.',
+    'field.event_title': 'Titolo',
+    'field.starts': 'Inizio',
+    'field.ends': 'Fine (facoltativa)',
+    'field.all_day': 'Tutto il giorno',
+    'field.event_place': 'Luogo (facoltativo)',
+    'field.note': 'Nota (facoltativa)',
+    'field.map': 'Link della mappa o coordinate',
+    'field.map_help': 'Nella tua app di mappe, copia il link o i numeri, poi incollali qui.',
+    'hint.event_end': 'La fine è prima dell’inizio, quindi il codice non la contiene.',
+    'hint.place_unknown':
+        'Non è un link di una mappa né delle coordinate. Incolla un link, o numeri come 33.5731, -7.5898.',
 };
 
 const MESSAGES: Record<Locale, Messages> = {

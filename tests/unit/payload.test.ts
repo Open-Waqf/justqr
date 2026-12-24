@@ -7,8 +7,10 @@ import {
     escapeVcard,
     escapeWifi,
     fieldHints,
+    isEmptyFields,
     isOpenableLink,
     normalizeUrl,
+    parseCoordinates,
     waNumber,
 } from '../../src/lib/payload';
 
@@ -210,5 +212,77 @@ describe('WhatsApp', () => {
     });
     it('phones open it: it is a link', () => {
         expect(isOpenableLink(buildPayload('whatsapp', {number: '+33612', message: 'a b'}))).toBe(true);
+    });
+});
+
+describe('event', () => {
+    const event = {...emptyFields('event'), title: 'Class; level 1', start: '2027-01-09T18:00'};
+    it('needs a title and a start', () => {
+        expect(buildPayload('event', {...event, title: ' '})).toBe('');
+        expect(buildPayload('event', {...event, start: ''})).toBe('');
+    });
+    it('writes the clock time, escaped text, the place and the note', () => {
+        const got = buildPayload('event', {
+            ...event,
+            end: '2027-01-09T19:30',
+            place: 'Noor, room 2',
+            note: 'Bring\na pen',
+        });
+        expect(got.split('\r\n')).toEqual([
+            'BEGIN:VEVENT',
+            'SUMMARY:Class\\; level 1',
+            'DTSTART:20270109T180000',
+            'DTEND:20270109T193000',
+            'LOCATION:Noor\\, room 2',
+            'DESCRIPTION:Bring\\na pen',
+            'END:VEVENT',
+        ]);
+    });
+    it('all day ends the day after, also across a month and a year', () => {
+        const day = {...event, allDay: true, start: '2026-12-31T09:00'};
+        expect(buildPayload('event', day)).toContain(
+            'DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101',
+        );
+        expect(buildPayload('event', {...day, end: '2027-02-28T09:00'})).toContain(
+            'DTEND;VALUE=DATE:20270301',
+        );
+        // Same day, earlier time: fine for an all-day event.
+        expect(fieldHints('event', {...day, end: '2026-12-31T08:00'})).toEqual([]);
+    });
+    it('an end before the start is left out, with a hint', () => {
+        const bad = {...event, end: '2027-01-09T17:00'};
+        expect(buildPayload('event', bad)).not.toContain('DTEND');
+        expect(fieldHints('event', bad)).toEqual(['event-end']);
+        expect(fieldHints('event', event)).toEqual([]);
+    });
+});
+
+describe('place', () => {
+    it('coordinates in the forms map apps copy', () => {
+        expect(parseCoordinates('33.5731, -7.5898')).toEqual(['33.5731', '-7.5898']);
+        expect(parseCoordinates('(33.5731,-7.5898)')).toEqual(['33.5731', '-7.5898']);
+        expect(parseCoordinates('33.5731° N, 7.5898° W')).toEqual(['33.5731', '-7.5898']);
+        expect(parseCoordinates('+21.4225 39.8262')).toEqual(['21.4225', '39.8262']);
+    });
+    it('not coordinates', () => {
+        for (const s of ['', '33.5', '95, 10', '10, 190', 'Rabat', '1, 2, 3']) {
+            expect(parseCoordinates(s), s).toBeNull();
+        }
+    });
+    it('a link stays as it is, words give no code and a hint', () => {
+        expect(buildPayload('place', {map: 'maps.app.goo.gl/abc'})).toBe('https://maps.app.goo.gl/abc');
+        expect(buildPayload('place', {map: 'geo:1,2'})).toBe('geo:1,2');
+        expect(buildPayload('place', {map: 'Rabat'})).toBe('');
+        expect(fieldHints('place', {map: 'Rabat'})).toEqual(['place-unknown']);
+        expect(fieldHints('place', {map: ''})).toEqual([]);
+        expect(fieldHints('place', {map: '1, 2'})).toEqual([]);
+    });
+});
+
+describe('isEmptyFields', () => {
+    it('is true until something is typed or changed', () => {
+        for (const type of CODE_TYPES) expect(isEmptyFields(type, emptyFields(type)), type).toBe(true);
+        expect(isEmptyFields('wifi', {...emptyFields('wifi'), hidden: true})).toBe(false);
+        expect(isEmptyFields('link', {url: 'a'})).toBe(false);
     });
 });

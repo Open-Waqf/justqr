@@ -13,6 +13,8 @@ const TYPE_LABEL: Record<CodeType, MessageKey> = {
     phone: 'make.type.phone',
     sms: 'make.type.sms',
     email: 'make.type.email',
+    event: 'make.type.event',
+    place: 'make.type.place',
 };
 
 export const typeLabel = (type: CodeType): MessageKey => TYPE_LABEL[type];

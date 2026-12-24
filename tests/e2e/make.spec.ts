@@ -1,5 +1,5 @@
 import {readCode} from './support/qr';
-import {expect, openApp, type Page, test} from './support/test';
+import {expect, openApp, type Page, pickType, test} from './support/test';
 
 const preview = (page: Page) => page.getByTestId('preview-img');
 
@@ -41,9 +41,19 @@ test('every type makes a code that reads back', async ({page}) => {
         ['phone', {'f-number': '+33 1 23'}, 'tel:+33123'],
         ['sms', {'f-number': '0600', 'f-message': 'Table 4'}, 'SMSTO:0600:Table 4'],
         ['email', {'f-to': 'a@b.org', 'f-subject': 'Hi'}, 'mailto:a@b.org?subject=Hi'],
+        [
+            'event',
+            {
+                'f-title': 'حلقة قرآن',
+                'f-start': '2027-01-09T18:00',
+                'f-end': '2027-01-09T19:30',
+            },
+            'BEGIN:VEVENT\r\nSUMMARY:حلقة قرآن\r\nDTSTART:20270109T180000\r\nDTEND:20270109T193000\r\nEND:VEVENT',
+        ],
+        ['place', {'f-map': '33.5731, -7.5898'}, 'geo:33.5731,-7.5898'],
     ];
     for (const [type, fields, expected] of cases) {
-        await page.getByTestId(`type-${type}`).click();
+        await pickType(page, type);
         for (const [id, value] of Object.entries(fields)) await page.getByTestId(id).fill(value);
         expect(await readCode(preview(page)), type).toBe(expected);
     }
@@ -77,13 +87,13 @@ test('arrow keys move between types', async ({page}) => {
     await expect(page.getByTestId('type-text')).toBeFocused();
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowLeft');
-    await expect(page.getByTestId('type-email')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('type-event')).toHaveAttribute('aria-checked', 'true');
 });
 
 test('Arabic: right to left, nothing cut off, links stay left to right @rtl', async ({page}) => {
     await openApp(page);
     for (const type of ['link', 'wifi', 'contact', 'email']) {
-        await page.getByTestId(`type-${type}`).click();
+        await pickType(page, type);
         const overflow = await page.evaluate(
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
@@ -231,12 +241,94 @@ test('for every type, the code area is on screen without scrolling; the caption 
     await openApp(page);
     // At least the top half of the code shows above the Save bar, with nothing typed yet.
     const bar = (await page.getByTestId('btn-save').boundingBox())!.y;
-    for (const type of ['link', 'text', 'wifi', 'contact', 'whatsapp', 'phone', 'sms', 'email']) {
-        await page.getByTestId(`type-${type}`).click();
+    for (const type of [
+        'link',
+        'text',
+        'wifi',
+        'contact',
+        'whatsapp',
+        'event',
+        'place',
+        'phone',
+        'sms',
+        'email',
+    ]) {
+        await pickType(page, type);
         const box = (await page.getByTestId('preview').boundingBox())!;
         expect(box.y + box.width / 2, `${type}: code hidden behind the Save bar`).toBeLessThan(bar);
     }
     await expect(page.getByTestId('f-caption')).toHaveCount(0);
     await page.getByTestId('caption-add').click();
     await expect(page.getByTestId('f-caption')).toBeFocused();
+});
+
+test('More holds the other types, says which one is picked, and closes with Escape @rtl', async ({page}) => {
+    await openApp(page);
+    await page.getByTestId('type-more').click();
+    const menu = (await page.getByTestId('types-menu').boundingBox())!;
+    const width = page.viewportSize()!.width;
+    expect(menu.x, 'menu inside the screen').toBeGreaterThanOrEqual(0);
+    expect(menu.x + menu.width, 'menu inside the screen').toBeLessThanOrEqual(width);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('types-menu')).toHaveCount(0);
+    await expect(page.getByTestId('type-more')).toBeFocused();
+    const before = await page.getByTestId('type-more').innerText();
+    await pickType(page, 'place');
+    await expect(page.getByTestId('types-menu')).toHaveCount(0);
+    expect(await page.getByTestId('type-more').innerText()).not.toBe(before);
+    await expect(page.getByTestId('f-map')).toBeVisible();
+    await page.getByTestId('type-link').click();
+    await expect(page.getByTestId('type-more')).toHaveText(before.replace(/\s+/g, ' '));
+});
+
+test('the type buttons take at most three rows on a 320 px screen, in every language', async ({page}) => {
+    await page.setViewportSize({width: 320, height: 640});
+    for (const lang of ['en', 'ar', 'fr', 'es', 'it']) {
+        await page.goto(`/?lang=${lang}`);
+        for (const type of ['link', 'phone']) {
+            await pickType(page, type);
+            const first = (await page.getByTestId('type-link').boundingBox())!;
+            const last = (await page.getByTestId('type-more').boundingBox())!;
+            expect(last.y - first.y, `${lang}, ${type}`).toBeLessThan(first.height * 2 + 20);
+            const over = await page.evaluate(
+                () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            );
+            expect(over, `${lang}, ${type}`).toBeLessThanOrEqual(0);
+        }
+    }
+});
+
+test('Event: all day keeps the times typed before, and an end before the start gives a hint', async ({
+    page,
+}) => {
+    await openApp(page);
+    await pickType(page, 'event');
+    await page.getByTestId('f-title').fill('Class');
+    await expect(preview(page)).toHaveCount(0); // no date yet
+    await page.getByTestId('f-start').fill('2027-01-09T18:00');
+    await page.getByTestId('f-end').fill('2027-01-08T18:00');
+    await expect(page.getByTestId('hint-event-end')).toBeVisible();
+    await page.getByTestId('f-end').fill('2027-01-10T20:00');
+    await expect(page.getByTestId('hint-event-end')).toHaveCount(0);
+    await page.getByTestId('f-allDay').check();
+    await expect(page.getByTestId('f-start')).toHaveValue('2027-01-09');
+    expect(await readCode(preview(page))).toBe(
+        'BEGIN:VEVENT\r\nSUMMARY:Class\r\nDTSTART;VALUE=DATE:20270109\r\nDTEND;VALUE=DATE:20270111\r\nEND:VEVENT',
+    );
+    await page.getByTestId('f-allDay').uncheck();
+    await expect(page.getByTestId('f-start')).toHaveValue('2027-01-09T18:00');
+    await page.getByTestId('event-more').click();
+    await expect(page.getByTestId('f-place')).toBeFocused();
+    await page.getByTestId('f-place').fill('Noor');
+    expect(await readCode(preview(page))).toContain('LOCATION:Noor');
+});
+
+test('Place: plain words give a hint and no code', async ({page}) => {
+    await openApp(page);
+    await pickType(page, 'place');
+    await page.getByTestId('f-map').fill('Casablanca');
+    await expect(page.getByTestId('hint-place-unknown')).toBeVisible();
+    await expect(preview(page)).toHaveCount(0);
+    await page.getByTestId('f-map').fill('https://maps.app.goo.gl/abc');
+    expect(await readCode(preview(page))).toBe('https://maps.app.goo.gl/abc');
 });

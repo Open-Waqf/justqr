@@ -50,6 +50,13 @@ export async function openApp(page: Page, path = '/') {
     await expect(page.getByTestId('app')).toBeVisible();
 }
 
+/** Picks a type of code, through "More" when it is not one of the buttons on screen. */
+export async function pickType(page: Page, type: string) {
+    const button = page.getByTestId(`type-${type}`);
+    if (!(await button.isVisible())) await page.getByTestId('type-more').click();
+    await button.click();
+}
+
 /** Sets a theme the way the Settings screen will. */
 export async function setTheme(page: Page, theme: 'light' | 'dark' | 'oled') {
     await page.evaluate((th) => document.documentElement.setAttribute('data-theme', th), theme);

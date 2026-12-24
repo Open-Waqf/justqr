@@ -17,6 +17,8 @@ describe('labelFor', () => {
         expect(labelFor('phone', {number: '+33 1'}, 'tel:+331')).toBe('+33 1');
         expect(labelFor('sms', {number: '0600', message: 'hi'}, '')).toBe('0600');
         expect(labelFor('email', {to: 'a@b.org', subject: '', body: ''}, '')).toBe('a@b.org');
+        expect(labelFor('event', {...emptyFields('event'), title: 'Class'}, '')).toBe('Class');
+        expect(labelFor('place', {map: 'https://maps.app.goo.gl/x'}, '')).toBe('maps.app.goo.gl/x');
         expect(labelFor('whatsapp', {number: '+33 6 12', message: 'x'}, '')).toBe('+33 6 12');
     });
     it('text: one line, cut at 48 characters', () => {

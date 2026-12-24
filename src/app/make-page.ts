@@ -19,6 +19,8 @@ import {
     type FieldsByType,
     fieldHints,
     isEmptyFields,
+    MAIN_TYPES,
+    MORE_TYPES,
 } from '../lib/payload';
 import {byteLength, MAX_BYTES, type Matrix, makeMatrix, TooLongError} from '../lib/qr';
 import {toSvg} from '../lib/render';
@@ -79,6 +81,8 @@ const HONEST: Record<CodeType, MessageKey> = {
     phone: 'make.honest.phone',
     sms: 'make.honest.sms',
     email: 'make.honest.email',
+    event: 'make.honest.event',
+    place: 'make.honest.place',
 };
 
 const WARNING: Record<LookWarning, MessageKey> = {
@@ -93,6 +97,8 @@ const HINT: Record<FieldHint, MessageKey> = {
     'wifi-no-password': 'hint.wifi_no_password',
     'wifi-name-spaces': 'hint.wifi_name_spaces',
     'whatsapp-no-country': 'hint.whatsapp_no_country',
+    'event-end': 'hint.event_end',
+    'place-unknown': 'hint.place_unknown',
 };
 
 const PRINT_LABEL: Record<PrintSize, MessageKey> = {
@@ -295,6 +301,27 @@ export class MakePage extends LocalizedElement {
             color: var(--text);
             cursor: pointer;
         }
+        .main-types {
+            display: contents;
+        }
+        .more-types {
+            position: relative;
+        }
+        .more-types .menu {
+            bottom: auto;
+            top: calc(100% + 6px);
+            inset-inline: 0 auto;
+            min-width: 160px;
+            z-index: 1;
+        }
+        .more-types.at-end .menu {
+            inset-inline: auto 0;
+        }
+        .menu button[aria-checked='true'] {
+            color: var(--accent);
+            font-weight: 600;
+        }
+        .chip.on,
         .chip[aria-checked='true'] {
             background: var(--accent);
             color: var(--on-accent);
@@ -411,7 +438,11 @@ export class MakePage extends LocalizedElement {
     @state() private showCaption = false;
     /** Contact shows its rarely used fields only on request, so the code stays on screen. */
     @state() private moreContact = false;
+    /** Event shows its place and note only on request, for the same reason. */
+    @state() private moreEvent = false;
     @state() private menuOpen = false;
+    /** The "More" types menu; which side it hangs from depends on where the button is. */
+    @state() private typesOpen: 'start' | 'end' | null = null;
     @state() private printSize: PrintSize = 'medium';
     @state() private toast = '';
     private toastTimer = 0;
@@ -422,6 +453,12 @@ export class MakePage extends LocalizedElement {
             !e.composedPath().includes(this.renderRoot.querySelector('.bar') as EventTarget)
         ) {
             this.menuOpen = false;
+        }
+        if (
+            this.typesOpen &&
+            !e.composedPath().includes(this.renderRoot.querySelector('.more-types') as EventTarget)
+        ) {
+            this.typesOpen = null;
         }
     };
 
@@ -500,7 +537,9 @@ export class MakePage extends LocalizedElement {
         this.caption = form.caption;
         this.showCaption = false;
         this.moreContact = false;
+        this.moreEvent = false;
         this.menuOpen = false;
+        this.typesOpen = null;
     }
 
     private undoReplace = () => {
@@ -573,8 +612,9 @@ export class MakePage extends LocalizedElement {
             this.printDialog.close();
             return true;
         }
-        if (!this.menuOpen) return false;
+        if (!this.menuOpen && !this.typesOpen) return false;
         this.menuOpen = false;
+        this.typesOpen = null;
         return true;
     }
 
@@ -650,6 +690,61 @@ export class MakePage extends LocalizedElement {
                           .value=${value}
                           @input=${onInput}
                       />`
+            }`;
+    }
+
+    /** A date and time field, or a date alone for an all-day event. The time typed before is kept. */
+    private when(key: 'start' | 'end', label: MessageKey): TemplateResult {
+        const {allDay, [key]: value} = this.fields.event;
+        const id = `f-${key}`;
+        return html`<div>
+            <label for=${id}>${t(label)}</label>
+            <input
+                id=${id}
+                data-testid=${id}
+                type=${allDay ? 'date' : 'datetime-local'}
+                .value=${allDay ? value.slice(0, 10) : value}
+                @change=${(e: Event) => {
+                    const typed = (e.target as HTMLInputElement).value;
+                    this.set(
+                        'event',
+                        key,
+                        allDay && typed ? `${typed}T${value.slice(11) || '09:00'}` : typed,
+                    );
+                }}
+            />
+        </div>`;
+    }
+
+    private renderEvent(): TemplateResult {
+        const f = this.fields.event;
+        return html`${this.input('event', 'title', 'field.event_title')}
+            ${this.when('start', 'field.starts')} ${this.when('end', 'field.ends')}
+            <label class="check"
+                ><input
+                    type="checkbox"
+                    data-testid="f-allDay"
+                    .checked=${f.allDay}
+                    @change=${(e: Event) => this.set('event', 'allDay', (e.target as HTMLInputElement).checked)}
+                />${t('field.all_day')}</label
+            >
+            ${
+                // Always open when one of them holds something, so nothing in the code is hidden.
+                f.place || f.note || this.moreEvent
+                    ? html`${this.input('event', 'place', 'field.event_place')}
+                      ${this.input('event', 'note', 'field.note', {multiline: true})}`
+                    : html`<button
+                          class="more-fields"
+                          data-testid="event-more"
+                          @click=${() => {
+                              this.moreEvent = true;
+                              this.updateComplete.then(() =>
+                                  this.renderRoot.querySelector<HTMLElement>('#f-place')?.focus(),
+                              );
+                          }}
+                      >
+                          ${t('field.more')}
+                      </button>`
             }`;
     }
 
@@ -757,13 +852,18 @@ export class MakePage extends LocalizedElement {
                 return html`${this.input('email', 'to', 'field.to', {kind: 'email', ltr: true})}
                 ${this.input('email', 'subject', 'field.subject')}
                 ${this.input('email', 'body', 'field.message', {multiline: true})}`;
+            case 'event':
+                return this.renderEvent();
+            case 'place':
+                return html`${this.input('place', 'map', 'field.map', {ltr: true})}
+                    <p class="help">${t('field.map_help')}</p>`;
         }
     }
 
     private onTypeKey(e: KeyboardEvent) {
         const step = radioStep(e, this);
         if (!step) return;
-        const next = nextOf(CODE_TYPES, this.type, step);
+        const next = nextOf(MAIN_TYPES, this.type, step);
         this.type = next;
         this.updateComplete.then(() =>
             this.renderRoot.querySelector<HTMLElement>(`[data-testid="type-${next}"]`)?.focus(),
@@ -957,19 +1057,80 @@ export class MakePage extends LocalizedElement {
         return html`<p class="placeholder">${t('make.empty')}</p>`;
     }
 
+    private renderMoreTypes(): TemplateResult {
+        const picked = MORE_TYPES.includes(this.type);
+        return html`<div
+            class=${this.typesOpen === 'end' ? 'more-types at-end' : 'more-types'}
+            @keydown=${(e: KeyboardEvent) => {
+                if (e.key !== 'Escape' || !this.typesOpen) return;
+                this.typesOpen = null;
+                this.renderRoot.querySelector<HTMLElement>('#type-more')?.focus();
+            }}
+        >
+            <button
+                class=${picked ? 'chip on' : 'chip'}
+                id="type-more" data-testid="type-more"
+                aria-haspopup="menu"
+                aria-expanded=${this.typesOpen ? 'true' : 'false'}
+                @click=${(e: Event) => {
+                    if (this.typesOpen) {
+                        this.typesOpen = null;
+                        return;
+                    }
+                    // The menu hangs towards the side of the screen that has room for it.
+                    const chip = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                    const onLeft = chip.left + chip.width / 2 < innerWidth / 2;
+                    const rtl = getComputedStyle(this).direction === 'rtl';
+                    this.typesOpen = onLeft === rtl ? 'end' : 'start';
+                    this.updateComplete.then(() =>
+                        this.renderRoot.querySelector<HTMLElement>('.more-types .menu button')?.focus(),
+                    );
+                }}
+            >
+                ${t(picked ? typeLabel(this.type) : 'make.type.more')} <span aria-hidden="true">▾</span>
+            </button>
+            ${
+                this.typesOpen
+                    ? html`<div class="menu" role="menu" data-testid="types-menu">
+                          ${MORE_TYPES.map(
+                              (type) =>
+                                  html`<button
+                                      role="menuitemradio"
+                                      id=${`type-${type}`} data-testid=${`type-${type}`}
+                                      aria-checked=${type === this.type ? 'true' : 'false'}
+                                      @click=${() => {
+                                          this.type = type;
+                                          this.typesOpen = null;
+                                          this.updateComplete.then(() =>
+                                              this.renderRoot
+                                                  .querySelector<HTMLElement>('#type-more')
+                                                  ?.focus(),
+                                          );
+                                      }}
+                                  >
+                                      ${t(typeLabel(type))}
+                                  </button>`,
+                          )}
+                      </div>`
+                    : nothing
+            }
+        </div>`;
+    }
+
     render() {
         const p = preview(this.payload, this.look, this.caption);
         const warnings = p.kind === 'code' ? lookWarnings(this.look) : [];
         return html`
-            <div class="chips" role="radiogroup" aria-label=${t('make.types')} @keydown=${this.onTypeKey}>
-                ${CODE_TYPES.map(
+            <div class="chips">
+                <div class="main-types" role="radiogroup" aria-label=${t('make.types')} @keydown=${this.onTypeKey}>
+                ${MAIN_TYPES.map(
                     (type) =>
                         html`<button
                             class="chip"
                             role="radio"
                             id=${`type-${type}`} data-testid=${`type-${type}`}
                             aria-checked=${type === this.type ? 'true' : 'false'}
-                            tabindex=${type === this.type ? 0 : -1}
+                            tabindex=${type === this.type || (type === MAIN_TYPES[0] && !MAIN_TYPES.includes(this.type)) ? 0 : -1}
                             @click=${() => {
                                 this.type = type;
                             }}
@@ -977,6 +1138,8 @@ export class MakePage extends LocalizedElement {
                             ${t(typeLabel(type))}
                         </button>`,
                 )}
+                </div>
+                ${this.renderMoreTypes()}
             </div>
             ${
                 this.restored

@@ -31,6 +31,10 @@ export function labelFor(type: CodeType, fields: Fields, payload: string): strin
             return trim((fields as FieldsByType['sms']).number);
         case 'email':
             return trim((fields as FieldsByType['email']).to);
+        case 'event':
+            return trim((fields as FieldsByType['event']).title);
+        case 'place':
+            return trim((fields as FieldsByType['place']).map.replace(/^https?:\/\//i, ''));
         default:
             return trim(payload);
     }
