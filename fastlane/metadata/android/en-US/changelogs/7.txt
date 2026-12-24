@@ -1,0 +1,8 @@
+New:
+• Share a link from any app to Just QR: the code is ready.
+• Print from the app, in three sizes.
+• Event and Place codes.
+• Names and search in History.
+• Move your codes to another phone with a file.
+• “New” starts again, and “Undo” brings back what you were typing.
+The download is also much smaller.
