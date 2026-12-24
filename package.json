@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.5.0",
   "description": "QR codes that never expire. No account, no ads, no tracking.",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -111,4 +111,4 @@ that folder. It must be outside the repo: store pictures and texts are not commi
 
 ## Licence
 
-[PolyForm Noncommercial 1.0.0](LICENSE).
+[PolyForm Perimeter 1.0.1](LICENSE). Free to use, also at work. You may not offer a competing app made from this code.
