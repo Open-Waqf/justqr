@@ -111,4 +111,9 @@ that folder. It must be outside the repo: store pictures and texts are not commi
 
 ## Licence
 
-[PolyForm Perimeter 1.0.1](LICENSE). Free to use, also at work. You may not offer a competing app made from this code.
+[PolyForm Perimeter 1.0.1](LICENSE). Free to use, also at work. You may not offer a competing app made from this code,
+even a free one, without our written permission.
+
+**Why this licence?** This app is a gift: free, with no ads. We do not want someone to copy it, add ads or trackers, and
+sell it to the people it was made for. We chose PolyForm Perimeter because it still lets everyone use the app at work.
+It also blocks free copies, so if you want to publish one for a good purpose, write to us: contact@open-waqf.org
