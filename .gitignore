@@ -15,7 +15,7 @@ coverage
 /playwright-report/
 /blob-report/
 
-# Android release signing (the key itself is kept outside the repo, in an encrypted vault)
+# Android release signing (keep the key file outside this repository)
 *.jks
 *.keystore
 android/keystore.properties

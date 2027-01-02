@@ -30,7 +30,7 @@ touches startup, compare the number before and after.
 ## Proving a guard works
 
 When adding a guard, check once that it fails on purpose (a throwaway test that breaks the
-rule), then delete that test. Done for the network guard and axe on 2026-11-04.
+rule), then delete that test.
 
 ## Android
 
@@ -43,6 +43,6 @@ rule), then delete that test. Done for the network guard and axe on 2026-11-04.
   After the suite, the script shares a link over a half typed draft with adb and checks Undo.
 - `npm run check:android` reads the release APK: no INTERNET, storage permissions only up to Android 10 (maxSdkVersion 29), no trackers.
 
-Found on the phone, not in the browser (Nov 2026): the app drew under the status bar (Android
+Only a phone shows some faults, not the browser. For example: the app drew under the status bar (Android
 draws edge to edge; Capacitor gives the bar heights as `--safe-area-inset-*`), and two saves the
 same day used the same file name (now the time is in the name, and a taken name gets `-2`).

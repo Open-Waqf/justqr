@@ -61,8 +61,7 @@ backed up to the cloud. On Android 11 and newer it asks for no permission at all
 and older, Save asks once for storage access (to write into Documents/Just QR). A phone whose
 WebView is older than Chrome 111 sees a short "please update Android System WebView" page.
 
-Phone setup, once: Settings, About phone, tap "Build number" 7 times; then Developer options,
-turn on "USB debugging". Plug the phone in and accept the prompt.
+The phone needs USB debugging turned on.
 
 | Command                 | What it does                                                                                                                      |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -87,7 +86,7 @@ code, and a damaged file changes nothing.
 
 ## Release
 
-Unlock the encrypted vault that holds the Android upload key first (it is never in the repo).
+The Android upload key is never in the repository: make sure its file is available first.
 
 ```
 npm run release -- --dry-run    # see what would happen, change nothing
