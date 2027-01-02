@@ -108,7 +108,9 @@ async function main() {
         const jks = keystorePathFromProps();
         if (!jks) fail('android/keystore.properties has no storeFile= line.');
         if (!fs.existsSync(jks))
-            fail(`Keystore file not found: ${jks}\n  Check the storeFile= line, or make the file available, then run again.`);
+            fail(
+                `Keystore file not found: ${jks}\n  Check the storeFile= line, or make the file available, then run again.`,
+            );
         console.log('▶ Signing with android/keystore.properties');
     } else {
         let creds;
